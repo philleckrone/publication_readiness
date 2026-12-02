@@ -1,0 +1,5 @@
+C:\ClaudeCode Projects\Publication_Readiness\ProjectsPlugin\obj\Release\ProjectsPlugin.csprojResolveAssemblyReference.cache
+C:\ClaudeCode Projects\Publication_Readiness\ProjectsPlugin\bin\Release\PublicationReadinessProjectsPlugin.dll
+C:\ClaudeCode Projects\Publication_Readiness\ProjectsPlugin\bin\Release\PublicationReadinessProjectsPlugin.pdb
+C:\ClaudeCode Projects\Publication_Readiness\ProjectsPlugin\obj\Release\PublicationReadinessProjectsPlugin.dll
+C:\ClaudeCode Projects\Publication_Readiness\ProjectsPlugin\obj\Release\PublicationReadinessProjectsPlugin.pdb

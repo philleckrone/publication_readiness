@@ -1,0 +1,3 @@
+C:\ClaudeCode Projects\Publication_Readiness\tests\OpenCheck\obj\Release\OpenCheck.csprojResolveAssemblyReference.cache
+C:\ClaudeCode Projects\Publication_Readiness\tests\OpenCheck\bin\Release\OpenCheck.exe
+C:\ClaudeCode Projects\Publication_Readiness\tests\OpenCheck\obj\Release\OpenCheck.exe

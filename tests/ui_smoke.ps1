@@ -1,0 +1,291 @@
+<#
+.SYNOPSIS
+  Smoke test of the Publication Readiness window (test host), without moving the mouse.
+  powershell -ExecutionPolicy Bypass -File tests\ui_smoke.ps1 -Project <scratch copy of a project> -Out <folder> [-Lang es]
+  It opens the window, waits for the scan, counts the 11 sections, selects the Chapter/Verse line
+  of Basic checks, goes to its first place (posted Enter on the grid), runs "Scan again" (the
+  second run must compare with the first), checks the history files and the HTML report, and
+  saves screenshots. Since 1.3 it also chooses the books to be published: None + OK is refused,
+  NT + OK saves settings.xml and scans again (the Books button and the settings line say NT), and
+  the window opened again keeps the choice. Use a scratch copy: a run writes local\PublicationReadiness\.
+  The WinForms tree is a plain pane to UI Automation, so it is driven with TVM_ messages; the
+  advice box is read with WM_GETTEXT.
+#>
+param(
+  [Parameter(Mandatory = $true)][string]$Project,
+  [Parameter(Mandatory = $true)][string]$Out,
+  [string]$Lang = 'en',
+  [string]$ExePath
+)
+if (-not $ExePath) { $ExePath = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'TestHost\bin\Release\PublicationReadinessTestHost.exe' }
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+Add-Type @'
+using System;
+using System.Drawing;
+using System.Text;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public static class PrWin {
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, StringBuilder l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr l);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, ref RECT r);
+  /// A list box row clicked near its left edge (the tick box of a CheckedListBox), by posted mouse messages.
+  public static void ClickListItem(IntPtr list, int index) {
+    RECT r = new RECT(); SendMessage(list, 0x0198, (IntPtr)index, ref r);   // LB_GETITEMRECT
+    int x = r.Left + 8, y = (r.Top + r.Bottom) / 2;
+    IntPtr lp = (IntPtr)((y << 16) | (x & 0xFFFF));
+    PostMessage(list, 0x0201, (IntPtr)1, lp); PostMessage(list, 0x0202, IntPtr.Zero, lp);   // WM_LBUTTONDOWN / UP
+  }
+  public static void Shot(IntPtr h, string path) {
+    RECT r; GetWindowRect(h, out r);
+    using (var bmp = new Bitmap(r.Right - r.Left, r.Bottom - r.Top))
+    using (var g = Graphics.FromImage(bmp)) {
+      IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2); g.ReleaseHdc(dc);
+      bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+    }
+  }
+  /// Child windows whose class name contains the text, in Z order (top to bottom of the layout).
+  public static List<IntPtr> Children(IntPtr parent, string cls) {
+    var list = new List<IntPtr>();
+    EnumChildWindows(parent, (h, l) => { var sb = new StringBuilder(256); GetClassName(h, sb, 256); if (sb.ToString().Contains(cls)) list.Add(h); return true; }, IntPtr.Zero);
+    return list;
+  }
+  public static string Text(IntPtr h) {
+    int n = (int)SendMessage(h, 0x000E, IntPtr.Zero, IntPtr.Zero);   // WM_GETTEXTLENGTH
+    var sb = new StringBuilder(n + 2);
+    SendMessage(h, 0x000D, (IntPtr)(n + 1), sb);                      // WM_GETTEXT
+    return sb.ToString();
+  }
+  const uint TVM_GETNEXTITEM = 0x110A, TVM_SELECTITEM = 0x110B;
+  public static IntPtr Next(IntPtr tree, int flag, IntPtr item) { return SendMessage(tree, TVM_GETNEXTITEM, (IntPtr)flag, item); }
+  public static List<IntPtr> Roots(IntPtr tree) {
+    var list = new List<IntPtr>();
+    for (IntPtr i = Next(tree, 0, IntPtr.Zero); i != IntPtr.Zero; i = Next(tree, 1, i)) list.Add(i);   // TVGN_ROOT, TVGN_NEXT
+    return list;
+  }
+  public static IntPtr Child(IntPtr tree, IntPtr item, int index) {
+    IntPtr c = Next(tree, 4, item);   // TVGN_CHILD
+    for (int k = 0; k < index && c != IntPtr.Zero; k++) c = Next(tree, 1, c);
+    return c;
+  }
+  public static void Select(IntPtr tree, IntPtr item) { SendMessage(tree, TVM_SELECTITEM, (IntPtr)9, item); }   // TVGN_CARET
+  public delegate bool TopProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(TopProc f, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  /// Visible top-level windows of the process whose title is the text.
+  public static IntPtr TopWindow(int pid, string title) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, l) => { uint id; GetWindowThreadProcessId(h, out id); if (id == pid && IsWindowVisible(h) && Text(h) == title) { found = h; return false; } return true; }, IntPtr.Zero);
+    return found;
+  }
+}
+'@ -ReferencedAssemblies System.Drawing
+
+$fails = 0
+function Check($ok, $what) { if ($ok) { "PASS $what" } else { "FAIL $what"; $script:fails++ } }
+New-Item -ItemType Directory -Force $Out | Out-Null
+$goto = Join-Path $Out 'goto.log'
+Remove-Item $goto -ErrorAction SilentlyContinue
+$history = Join-Path $Project 'local\PublicationReadiness\History'
+if (Test-Path $history) { Remove-Item $history -Recurse -Force }
+$settingsXml = Join-Path $Project 'local\PublicationReadiness\settings.xml'
+if (Test-Path $settingsXml) { Remove-Item $settingsXml -Force }
+
+$env:PR_GOTOLOG = $goto
+# "Open in Paratext" (1.5): the test host's stand-in logs what it would open.
+$openLog = Join-Path $Out 'open.log'
+Remove-Item $openLog -ErrorAction SilentlyContinue
+$env:PR_OPENLOG = $openLog
+# A fake Paratext folder where Phils Custom (cms) Checks is installed (the "Phil's tools" step, 1.4).
+$fakePt = Join-Path $Out 'fake_paratext'
+New-Item -ItemType Directory -Force (Join-Path $fakePt 'plugins\PhilsChecks') | Out-Null
+Set-Content (Join-Path $fakePt 'plugins\PhilsChecks\PhilsChecksPlugin.ptxplg') 'x'
+$env:PR_PARATEXT = $fakePt
+$env:PR_LOCATION = '40,40'
+$p = Start-Process $ExePath -ArgumentList @('form', "`"$Project`"", $Lang) -PassThru
+trap { "ERROR: $_ at line $($_.InvocationInfo.ScriptLineNumber)"; if ($p -and -not $p.HasExited) { $p.Kill() }; exit 99 }
+$root = [Windows.Automation.AutomationElement]::RootElement
+$win = $null
+for ($i = 0; $i -lt 60 -and -not $win; $i++) {
+  Start-Sleep -Milliseconds 500
+  $win = $root.FindFirst([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty, $p.Id)))
+}
+Check ($win -ne $null) 'window opened'
+$hwnd = [IntPtr]$win.Current.NativeWindowHandle
+$tree = [PrWin]::Children($hwnd, 'SysTreeView32')[0]
+$edits = [PrWin]::Children($hwnd, '.EDIT.')
+$advice = $edits[0]
+
+function WaitRuns($n) {
+  for ($i = 0; $i -lt 240; $i++) {
+    Start-Sleep -Milliseconds 500
+    if (@(Get-ChildItem $history -Filter *.xml -ErrorAction SilentlyContinue).Count -ge $n -and [PrWin]::Roots($tree).Count -gt 0) { Start-Sleep -Milliseconds 800; return $true }
+  }
+  return $false
+}
+Check (WaitRuns 1) 'first scan finished'
+$roots = [PrWin]::Roots($tree)
+Check ($roots.Count -eq 12) "12 sections in the tree ($($roots.Count))"
+[PrWin]::Shot($hwnd, (Join-Path $Out "01_window_$Lang.png"))
+
+# Basic checks (section 2), first line = Chapter/Verse.
+$cv = [PrWin]::Child($tree, $roots[1], 0)
+[PrWin]::Select($tree, $cv)
+Start-Sleep -Milliseconds 600
+$text = [PrWin]::Text($advice)
+Check ($text -match 'Chapter/Verse|Cap.tulos y vers|Chapitres/versets') 'advice shows the Chapter/Verse line'
+Check ($text -match '^\d+ (book|libro|livre)\(s\) .*(run the check again|vuelva a ejecutar|effectuer de nouveau)') 'advice starts with what to do (run the check again)'
+$grid = $win.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Table)))
+$rows = $grid.FindAll([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Custom)))
+Check ($rows.Count -gt 0) "places listed ($($rows.Count) rows)"
+[PrWin]::Shot($hwnd, (Join-Path $Out "02_places_$Lang.png"))
+$gh = [IntPtr]$grid.Current.NativeWindowHandle
+[void][PrWin]::PostMessage($gh, 0x0100, [IntPtr]0x0D, [IntPtr]0)   # WM_KEYDOWN Enter
+Start-Sleep -Milliseconds 800
+Check ((Test-Path $goto) -and ((Get-Content $goto | Select-Object -First 1) -match '^[0-9A-Z]{3} \d+:\d+$')) 'go-to logged a reference'
+
+# Open in Paratext (1.5): Chapter/Verse runs that check on the selected place's book.
+$openRe = '^(Open in Paratext|Abrir en Paratext|Ouvrir dans Paratext)'
+$open = [PrWin]::Children($hwnd, 'BUTTON') | Where-Object { [PrWin]::Text($_) -match $openRe } | Select-Object -First 1
+Check ($open -ne $null) "'Open in Paratext' button found ($(if ($open) { [PrWin]::Text($open) }))"
+$book = if ($open) { [regex]::Match([PrWin]::Text($open), '\(([0-9A-Z]{3})\)').Groups[1].Value } else { '' }
+Check ($book -match '^[0-9A-Z]{3}$') "the button names the selected place's book ($book)"
+[void][PrWin]::PostMessage($open, 0x00F5, [IntPtr]0, [IntPtr]0)   # BM_CLICK
+Start-Sleep -Milliseconds 800
+Check ((Test-Path $openLog) -and ((Get-Content $openLog | Select-Object -Last 1) -eq "check:ChapterVerse $book 0")) "Open in Paratext asked for the Chapter/Verse check on $book ($(if (Test-Path $openLog) { Get-Content $openLog | Select-Object -Last 1 }))"
+# Inventories (section 3): its first line opens the Characters inventory, no book needed.
+[PrWin]::Select($tree, [PrWin]::Child($tree, $roots[2], 0))
+Start-Sleep -Milliseconds 600
+[void][PrWin]::PostMessage($open, 0x00F5, [IntPtr]0, [IntPtr]0)
+Start-Sleep -Milliseconds 800
+Check ((Get-Content $openLog | Select-Object -Last 1) -match '^inventory:(chars|punct):[23] - 0$') "the inventories line opens an inventory ($(Get-Content $openLog | Select-Object -Last 1))"
+# Settings (section 1) has no tool: the button is off.
+[PrWin]::Select($tree, [PrWin]::Child($tree, $roots[0], 1))
+Start-Sleep -Milliseconds 600
+Check (-not [PrWin]::IsWindowEnabled($open)) 'the button is off for a line with no Paratext tool'
+[PrWin]::Select($tree, [PrWin]::Child($tree, $roots[1], 0))
+Start-Sleep -Milliseconds 400
+
+# Phil's tools (section 12): its first cms check (Report of TOC) has places, what to do, and go-to.
+[PrWin]::Select($tree, [PrWin]::Child($tree, $roots[11], 2))   # 0 installed, 1 Project Settings Report (not installed here), 2 Report of TOC
+Start-Sleep -Milliseconds 600
+$text = [PrWin]::Text($advice)
+Check ($text -match '^(Run|Ejecute|Ex.cutez) .*(Phils Custom \(cms\) Checks|personalizadas \(cms\) de Phil|personnalis.es \(cms\) de Phil)') "Phil's tools: advice starts with running the check in Phils Custom (cms) Checks"
+$rows = $grid.FindAll([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Custom)))
+Check ($rows.Count -gt 0) "Phil's tools: places listed ($($rows.Count) rows)"
+[PrWin]::Shot($hwnd, (Join-Path $Out "02b_phils_$Lang.png"))
+[void][PrWin]::PostMessage($gh, 0x0100, [IntPtr]0x0D, [IntPtr]0)   # WM_KEYDOWN Enter
+Start-Sleep -Milliseconds 800
+Check (@(Get-Content $goto).Count -ge 2 -and ((Get-Content $goto | Select-Object -Last 1) -match '^[0-9A-Z]{3} \d+:\d+$')) "Phil's tools: go-to logged a reference"
+
+# Scan again: the second run compares with the first.
+$rescanText = @{ en = 'Scan again'; es = 'Volver a examinar'; fr = 'Examiner de nouveau' }[$Lang]
+$rescan = [PrWin]::Children($hwnd, 'BUTTON') | Where-Object { [PrWin]::Text($_) -eq $rescanText } | Select-Object -First 1
+Check ($rescan -ne $null) "'$rescanText' button found"
+Start-Sleep -Seconds 1   # history file names have one-second resolution
+[void][PrWin]::PostMessage($rescan, 0x00F5, [IntPtr]0, [IntPtr]0)   # BM_CLICK
+Check (WaitRuns 2) 'second scan finished (2 history files)'
+$roots = [PrWin]::Roots($tree)
+[PrWin]::Select($tree, [PrWin]::Child($tree, $roots[1], 0))
+Start-Sleep -Milliseconds 600
+Check ([PrWin]::Text($advice) -match 'same as the last run|igual que la vez anterior|comme la fois|identique') 'advice compares with the last run'
+[PrWin]::Shot($hwnd, (Join-Path $Out "03_again_$Lang.png"))
+
+$html = Join-Path $Project 'local\PublicationReadiness\ReadinessReport.html'
+Check ((Test-Path $html) -and ((Get-Content $html -Raw -Encoding UTF8) -match '<h2 id="notes">')) 'HTML report written'
+
+# Books to be published (1.3).
+$T = @{
+  en = @{ books = 'Books: '; title = 'Books to be published'; none = 'None'; ok = 'OK'; all = 'All books'; nt = 'NT'; line = 'Books chosen for publication: NT'; usepr = 'Paratext priorities'; prio = 'Priority: Gospels' }
+  es = @{ books = 'Libros: '; title = 'Libros que se publicar' + [char]0xE1 + 'n'; none = 'Ninguno'; ok = 'Aceptar'; all = 'Todos los libros'; nt = 'NT'; line = 'Libros elegidos para la publicaci' + [char]0xF3 + 'n: NT'; usepr = 'Prioridades de Paratext'; prio = 'Prioridad: Gospels' }
+  fr = @{ books = 'Livres : '; title = 'Livres ' + [char]0xE0 + ' publier'; none = 'Aucun'; ok = 'OK'; all = 'Tous les livres'; nt = 'NT'; line = 'Livres choisis pour la publication : NT'; usepr = 'Priorit' + [char]0xE9 + 's de Paratext'; prio = 'Priorit' + [char]0xE9 + ' : Gospels' }
+}[$Lang]
+function Btn($parent, $text) { [PrWin]::Children($parent, 'BUTTON') | Where-Object { [PrWin]::Text($_) -eq $text } | Select-Object -First 1 }
+function BooksBtn { [PrWin]::Children($hwnd, 'BUTTON') | Where-Object { [PrWin]::Text($_).StartsWith($T.books) } | Select-Object -First 1 }
+$books = BooksBtn
+Check ($books -ne $null -and [PrWin]::Text($books).StartsWith($T.books + $T.all)) "Books button says all books ($(if ($books) { [PrWin]::Text($books) }))"
+[void][PrWin]::PostMessage($books, 0x00F5, [IntPtr]0, [IntPtr]0)
+$dlg = [IntPtr]::Zero
+for ($i = 0; $i -lt 20 -and $dlg -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 300; $dlg = [PrWin]::TopWindow($p.Id, $T.title) }
+Check ($dlg -ne [IntPtr]::Zero) 'Books chooser opened'
+[PrWin]::Shot($dlg, (Join-Path $Out "04_books_$Lang.png"))
+[void][PrWin]::PostMessage((Btn $dlg $T.none), 0x00F5, [IntPtr]0, [IntPtr]0)
+Start-Sleep -Milliseconds 400
+[void][PrWin]::PostMessage((Btn $dlg $T.ok), 0x00F5, [IntPtr]0, [IntPtr]0)
+$msg = [IntPtr]::Zero
+for ($i = 0; $i -lt 20 -and $msg -eq [IntPtr]::Zero; $i++) {
+  Start-Sleep -Milliseconds 300
+  $cand = [PrWin]::TopWindow($p.Id, $T.title)
+  if ($cand -ne [IntPtr]::Zero -and $cand -ne $dlg) { $msg = $cand }
+}
+Check ($msg -ne [IntPtr]::Zero) 'None + OK is refused with a message'
+if ($msg -ne [IntPtr]::Zero) { [void][PrWin]::PostMessage($msg, 0x0111, [IntPtr]2, [IntPtr]0); Start-Sleep -Milliseconds 500 }   # WM_COMMAND IDCANCEL (an OK-only box ignores IDOK)
+[void][PrWin]::PostMessage((Btn $dlg $T.nt), 0x00F5, [IntPtr]0, [IntPtr]0)
+Start-Sleep -Milliseconds 400
+Start-Sleep -Seconds 1
+[void][PrWin]::PostMessage((Btn $dlg $T.ok), 0x00F5, [IntPtr]0, [IntPtr]0)
+Check (WaitRuns 3) 'scan again after choosing NT (3 history files)'
+$saved = if (Test-Path $settingsXml) { [xml](Get-Content $settingsXml -Raw -Encoding UTF8) } else { $null }
+$ex = if ($saved) { ' ' + $saved.PublicationReadinessSettings.ExcludedBooks + ' ' } else { '' }
+Check ($ex -match ' GEN ' -and $ex -match ' MAL ' -and $ex -notmatch ' MAT ' -and $ex -notmatch ' REV ') 'settings.xml leaves out the OT, keeps the NT'
+Check ([PrWin]::Text((BooksBtn)).StartsWith($T.books + $T.nt)) "Books button says NT ($([PrWin]::Text((BooksBtn))))"
+$roots = [PrWin]::Roots($tree)
+[PrWin]::Select($tree, [PrWin]::Child($tree, $roots[0], 0))
+Start-Sleep -Milliseconds 600
+Check ([PrWin]::Text($advice).Contains($T.line)) 'settings step names the chosen books'
+[PrWin]::Shot($hwnd, (Join-Path $Out "05_nt_$Lang.png"))
+
+# Paratext priorities (1.7): PDT15 has Pentateuch and Gospels. Choose "Paratext priorities", tick Gospels, OK.
+[void][PrWin]::PostMessage((BooksBtn), 0x00F5, [IntPtr]0, [IntPtr]0)
+$dlg = [IntPtr]::Zero
+for ($i = 0; $i -lt 20 -and $dlg -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 300; $dlg = [PrWin]::TopWindow($p.Id, $T.title) }
+Check ($dlg -ne [IntPtr]::Zero) 'Books chooser opened again'
+$radio = [PrWin]::Children($dlg, 'BUTTON') | Where-Object { [PrWin]::Text($_).StartsWith($T.usepr) } | Select-Object -First 1
+Check ($radio -ne $null) "the chooser offers the project's Paratext priorities"
+$prList = [PrWin]::Children($dlg, 'LISTBOX') | Where-Object { [int][PrWin]::SendMessage($_, 0x018B, [IntPtr]0, [IntPtr]0) -eq 2 } | Select-Object -First 1   # LB_GETCOUNT = 2 priorities
+Check ($prList -ne $null) 'the priorities list has PDT15''s 2 priorities'
+[void][PrWin]::PostMessage($radio, 0x00F5, [IntPtr]0, [IntPtr]0)   # BM_CLICK on "Paratext priorities"
+Start-Sleep -Milliseconds 400
+[PrWin]::ClickListItem($prList, 1)   # row 1 = Gospels (CheckOnClick ticks it)
+Start-Sleep -Milliseconds 600
+[PrWin]::Shot($dlg, (Join-Path $Out "06_priorities_$Lang.png"))
+Start-Sleep -Seconds 1
+[void][PrWin]::PostMessage((Btn $dlg $T.ok), 0x00F5, [IntPtr]0, [IntPtr]0)
+Check (WaitRuns 4) 'scan again after choosing the Gospels priority (4 history files)'
+$saved = if (Test-Path $settingsXml) { Get-Content $settingsXml -Raw -Encoding UTF8 } else { '' }
+Check ($saved -match '<Priority>78e96f61-6daa-4e9b-8177-80406cef05c2</Priority>') 'settings.xml remembers the Gospels priority by its id'
+Check ([PrWin]::Text((BooksBtn)).StartsWith($T.books + $T.prio)) "Books button names the priority ($([PrWin]::Text((BooksBtn))))"
+[PrWin]::Shot($hwnd, (Join-Path $Out "07_priority_$Lang.png"))
+
+[void][PrWin]::PostMessage($hwnd, 0x0010, [IntPtr]0, [IntPtr]0)   # WM_CLOSE
+Start-Sleep -Seconds 1
+if (-not $p.HasExited) { $p.Kill() }
+
+# Opened again: the choice is kept.
+Start-Sleep -Seconds 1
+$p = Start-Process $ExePath -ArgumentList @('form', "`"$Project`"", $Lang) -PassThru
+$win = $null
+for ($i = 0; $i -lt 60 -and -not $win; $i++) {
+  Start-Sleep -Milliseconds 500
+  $win = $root.FindFirst([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty, $p.Id)))
+}
+$hwnd = [IntPtr]$win.Current.NativeWindowHandle
+$tree = [PrWin]::Children($hwnd, 'SysTreeView32')[0]
+Check (WaitRuns 5) 'reopened window scanned'
+Check ([PrWin]::Text((BooksBtn)).StartsWith($T.books + $T.prio)) 'reopened window keeps the priority'
+[void][PrWin]::PostMessage($hwnd, 0x0010, [IntPtr]0, [IntPtr]0)
+Start-Sleep -Seconds 1
+if (-not $p.HasExited) { $p.Kill() }
+Remove-Item Env:PR_GOTOLOG, Env:PR_LOCATION, Env:PR_PARATEXT, Env:PR_OPENLOG
+"$fails failure(s)"
+exit $fails

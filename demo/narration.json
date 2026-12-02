@@ -1,0 +1,161 @@
+{
+    "cues": "{1} before a phrase shows box 1 of the step from there on, {0,2} boxes 0 and 2, {} none; the pointer goes on the first box named. Cues are not spoken or shown. 'q' is the step's question in the YouTube timecodes (youtubetext.txt).",
+    "youtube": {
+        "en": {
+            "about": "Publication Readiness is a Paratext tool that shows, in one window, how ready a project is for publication. It follows the steps of getting a text ready: the project settings, which basic checks were run on which books and which are out of date because the book changed since, the inventories, unusual markers, the Wordlist and Biblical Terms, parallel passages, special formatting, titles, the glossary and figures, and open notes. Each finding says in plain words what to do, and a double-click goes to the place in Paratext. Each scan shows what changed since the last one, and the report can be saved as a web page to share. A second tool, Publication Readiness (several projects), runs the same checks on several projects and writes one Excel spreadsheet, with a column per project. Both only read the projects.",
+            "download": "Download Install_Phils_tools.exe from the Paratext Plugins folder, and tick Publication Readiness (and Publication Readiness (several projects)) in it:",
+            "link": "https://short.do/HgUb7T",
+            "credits": [
+                "Created with Claude AI.",
+                "Narration: AI-generated voice (Microsoft Azure AI Speech, voice \"Jenny\").",
+                "Music from Free To Use",
+                "Source: https://freetouse.com/music",
+                "Coconut Kind of Love by Aetheric"
+            ]
+        }
+    },
+    "steps": [
+        {
+            "id": "title",
+            "en": {
+                "title": "Publication Readiness",
+                "sub": "A Paratext tool: how ready is the project for publication?",
+                "text": "Publication Readiness is a Paratext tool. It shows, in one window, how ready a project is for publication, step by step, and what to do next. A second tool puts several projects side by side in one spreadsheet."
+            }
+        },
+        {
+            "id": "s00_menu",
+            "en": {
+                "title": "Open it from the Tools menu",
+                "q": "How do I open Publication Readiness?",
+                "text": "In Paratext, open the project. Then choose {0}Tools, then {1}Publication Readiness."
+            }
+        },
+        {
+            "id": "s01_open",
+            "en": {
+                "title": "Every step at a glance",
+                "q": "What does Publication Readiness check?",
+                "text": "{0}The tool reads the whole project and lists the steps of getting it ready for publication: the settings, the basic checks, the inventories, markers, the Wordlist, Biblical Terms, parallel passages, and more. A green dot means OK, blue is a note, orange is something to check, and red is a problem. {1}This line says when the reading is done. The tool only reads the project. It never changes it."
+            }
+        },
+        {
+            "id": "s02_checks",
+            "en": {
+                "title": "What to do, in plain words",
+                "q": "Which books need the basic checks run again?",
+                "text": "{0}Click a line to see it in full. Here it is Chapter and Verse, in the basic checks. {1}The box at the top first says what to do. Five books have changed since the check was last run, so please run it again on them. Two books still have errors. {2}Below are the books themselves."
+            }
+        },
+        {
+            "id": "s03_goto",
+            "en": {
+                "title": "Go to the place",
+                "q": "How do I get to a place in the text?",
+                "text": "{0}Select a place, {1}and click Go to, or double-click it. Paratext moves to that place, and this window stays open beside it."
+            }
+        },
+        {
+            "id": "s04_parallel",
+            "en": {
+                "title": "Finished passages that changed",
+                "q": "Which finished parallel passages have changed?",
+                "text": "{0}Under parallel passages, the tool finds passages that were marked finished, but whose text has changed since. {1}The box says to compare them again in Paratext's Parallel Passages tool. {2}The passages are listed below."
+            }
+        },
+        {
+            "id": "s05_again",
+            "en": {
+                "title": "Scan again to see your progress",
+                "q": "How do I see what changed since last time?",
+                "text": "After working on the project, click {2}Scan again. {0,1}Each line now also shows the result of the last run. Here there is one passage fewer to compare. Every run is kept in the project's local folder, which Send and Receive does not share."
+            }
+        },
+        {
+            "id": "s06_export",
+            "en": {
+                "title": "Share the report",
+                "q": "Can I send the results to a consultant?",
+                "text": "{0}Export HTML saves the whole report as a web page, to send to a consultant or a publisher. Each scan also writes it to the project's local folder."
+            }
+        },
+        {
+            "id": "s07_report",
+            "en": {
+                "title": "The report",
+                "q": "What does the report look like?",
+                "text": "The report has every step, what to do, and the places, on one page that opens in any web browser."
+            }
+        },
+        {
+            "id": "m00_menu",
+            "en": {
+                "title": "Several projects at once",
+                "q": "How do I compare several projects?",
+                "text": "To see several projects side by side, choose {0}Tools, then {1}Publication Readiness, several projects."
+            }
+        },
+        {
+            "id": "m01_projects",
+            "en": {
+                "title": "Tick the projects",
+                "q": "How do I choose the projects?",
+                "text": "{0}Tick the projects to include. {1}All and None help, and the projects you ticked last time are ticked again. {2}Then click Make spreadsheet, and choose where to save it."
+            }
+        },
+        {
+            "id": "m02_running",
+            "en": {
+                "title": "The projects are read one by one",
+                "q": "How long does it take?",
+                "text": "{0}This line shows which project is being read. A large project takes up to about half a minute. {1}Cancel stops without writing a file. The projects are only read, never changed."
+            }
+        },
+        {
+            "id": "m03_sheet",
+            "en": {
+                "title": "A column for each project",
+                "q": "What is in the spreadsheet?",
+                "text": "The spreadsheet opens in Excel. {0}Each project has a column, {1}and each step has a row, with the same colours as the tool's window. {2}Click the plus sign beside a step to see its details."
+            }
+        },
+        {
+            "id": "m04_detail",
+            "en": {
+                "title": "The details of a step",
+                "q": "How do I see the details of a step?",
+                "text": "{1}The details give the numbers for each project. For example, the books where each check needs to be run again. An empty grey cell means there is nothing to report. {0}Click the minus sign to close the step again."
+            }
+        },
+        {
+            "id": "sec_install",
+            "en": {
+                "title": "Installing the tool",
+                "q": "How do I install the tool?",
+                "text": "Installing the tool."
+            }
+        },
+        {
+            "id": "w3_tick",
+            "en": {
+                "title": "Tick the tools",
+                "text": "The installer lists all of Phil's tools. {0}Tick Publication Readiness, and Publication Readiness, several projects, if you want it too. {1}The box below describes the selected tool. {2}Then click Install / update ticked."
+            }
+        },
+        {
+            "id": "i5_ready",
+            "en": {
+                "title": "Ready to use",
+                "text": "Start Paratext again. {1,0}Publication Readiness is now on the Tools menu."
+            }
+        },
+        {
+            "id": "end",
+            "en": {
+                "title": "Publication Readiness",
+                "sub": "Every step at a glance  ·  What to do, in plain words  ·  Several projects in one spreadsheet",
+                "text": "Publication Readiness shows where a project stands on the way to publication, says what to do next, and puts several projects side by side in one spreadsheet."
+            }
+        }
+    ]
+}

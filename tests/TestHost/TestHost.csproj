@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props"
+          Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <!-- Written by tools\make_projects.py: edit that script, not this file. -->
+  <!-- Test host only: never deployed. -->
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>PublicationReadinessTests</RootNamespace>
+    <AssemblyName>PublicationReadinessTestHost</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <LangVersion>5</LangVersion>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <DebugType>pdbonly</DebugType>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\ReadinessPlugin\Model.cs">
+      <Link>Model.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\IReadinessSource.cs">
+      <Link>IReadinessSource.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\BookFiles.cs">
+      <Link>BookFiles.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\BookText.cs">
+      <Link>BookText.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\Strings.cs">
+      <Link>Strings.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\Scanner.cs">
+      <Link>Scanner.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\SectionsText.cs">
+      <Link>SectionsText.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\SectionsStatus.cs">
+      <Link>SectionsStatus.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\SectionsTools.cs">
+      <Link>SectionsTools.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\Adapters.cs">
+      <Link>Adapters.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\Snapshot.cs">
+      <Link>Snapshot.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\HtmlExport.cs">
+      <Link>HtmlExport.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\ReadinessForm.cs">
+      <Link>ReadinessForm.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\BookChoice.cs">
+      <Link>BookChoice.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\BookChooserForm.cs">
+      <Link>BookChooserForm.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\SectionsPhils.cs">
+      <Link>SectionsPhils.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\PcApp.cs">
+      <Link>PcApp.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\TranslationPriorities.cs">
+      <Link>TranslationPriorities.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\RunChoice.cs">
+      <Link>RunChoice.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ProjectsPlugin\XlsxWriter.cs">
+      <Link>XlsxWriter.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ProjectsPlugin\ReadinessSheet.cs">
+      <Link>ReadinessSheet.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ProjectsPlugin\ProjectsForm.cs">
+      <Link>ProjectsForm.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Settings\ProjectSettingsPlugin\SettingsFile.cs">
+      <Link>ProjectSettings\SettingsFile.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Settings\ProjectSettingsPlugin\LdmlFile.cs">
+      <Link>ProjectSettings\LdmlFile.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Settings\ProjectSettingsPlugin\StyleSheets.cs">
+      <Link>ProjectSettings\StyleSheets.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Settings\ProjectSettingsPlugin\UsfmTextTokens.cs">
+      <Link>ProjectSettings\UsfmTextTokens.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Settings\ProjectSettingsPlugin\PunctuationUsage.cs">
+      <Link>ProjectSettings\PunctuationUsage.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Settings\ProjectSettingsPlugin\CharacterUsage.cs">
+      <Link>ProjectSettings\CharacterUsage.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Marker_Spaces\MarkerSpacesPlugin\IBookSource.cs">
+      <Link>MarkerSpaces\IBookSource.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Marker_Spaces\MarkerSpacesPlugin\MarkerSpaceScanner.cs">
+      <Link>MarkerSpaces\MarkerSpaceScanner.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Marker_Spaces\MarkerSpacesPlugin\ProjectScan.cs">
+      <Link>MarkerSpaces\ProjectScan.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Marker_Spaces\MarkerSpacesPlugin\ScanOptions.cs">
+      <Link>MarkerSpaces\ScanOptions.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Marker_Spaces\MarkerSpacesPlugin\StyleSheets.cs">
+      <Link>MarkerSpaces\StyleSheets.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Numbered_Book_Titles\NumberedBookTitlesPlugin\IBookSource.cs">
+      <Link>NumberedBookTitles\IBookSource.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Numbered_Book_Titles\NumberedBookTitlesPlugin\TitleScanner.cs">
+      <Link>NumberedBookTitles\TitleScanner.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Special_Features\SpecialFeaturesPlugin\AddedPlaces.cs">
+      <Link>SpecialFeatures\AddedPlaces.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Special_Features\SpecialFeaturesPlugin\Categories.cs">
+      <Link>SpecialFeatures\Categories.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Special_Features\SpecialFeaturesPlugin\Feature.cs">
+      <Link>SpecialFeatures\Feature.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Special_Features\SpecialFeaturesPlugin\FeatureCatalog.cs">
+      <Link>SpecialFeatures\FeatureCatalog.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Special_Features\SpecialFeaturesPlugin\FeatureScanner.cs">
+      <Link>SpecialFeatures\FeatureScanner.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Special_Features\SpecialFeaturesPlugin\FeatureSession.cs">
+      <Link>SpecialFeatures\FeatureSession.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Special_Features\SpecialFeaturesPlugin\IBookSource.cs">
+      <Link>SpecialFeatures\IBookSource.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Special_Features\SpecialFeaturesPlugin\ScanOptions.cs">
+      <Link>SpecialFeatures\ScanOptions.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Special_Features\SpecialFeaturesPlugin\Strings.cs">
+      <Link>SpecialFeatures\Strings.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Phils_Checks\PhilsChecksPlugin\RtfViewer.cs">
+      <Link>Shared\RtfViewer.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\CapVerseCheck.cs">
+      <Link>ProjectChecker\Checks\CapVerseCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\CheckBase.cs">
+      <Link>ProjectChecker\Checks\CheckBase.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\CheckRegistry.cs">
+      <Link>ProjectChecker\Checks\CheckRegistry.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\ColonCheck.cs">
+      <Link>ProjectChecker\Checks\ColonCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\FiguresCheck.cs">
+      <Link>ProjectChecker\Checks\FiguresCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\FootnotesCheck.cs">
+      <Link>ProjectChecker\Checks\FootnotesCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\ICheck.cs">
+      <Link>ProjectChecker\Checks\ICheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\MarkerSpaceCheck.cs">
+      <Link>ProjectChecker\Checks\MarkerSpaceCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\MidCapCheck.cs">
+      <Link>ProjectChecker\Checks\MidCapCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\NestedStylesCheck.cs">
+      <Link>ProjectChecker\Checks\NestedStylesCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\QErrorsCheck.cs">
+      <Link>ProjectChecker\Checks\QErrorsCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\QuotesCheck.cs">
+      <Link>ProjectChecker\Checks\QuotesCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\RefWithoutMarkersCheck.cs">
+      <Link>ProjectChecker\Checks\RefWithoutMarkersCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\SectionsCheck.cs">
+      <Link>ProjectChecker\Checks\SectionsCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\ShortVerse1Check.cs">
+      <Link>ProjectChecker\Checks\ShortVerse1Check.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\TitlesCheck.cs">
+      <Link>ProjectChecker\Checks\TitlesCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Checks\TocCheck.cs">
+      <Link>ProjectChecker\Checks\TocCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Models\ChapterText.cs">
+      <Link>ProjectChecker\Models\ChapterText.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Models\CheckOptions.cs">
+      <Link>ProjectChecker\Models\CheckOptions.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Models\CheckResult.cs">
+      <Link>ProjectChecker\Models\CheckResult.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Models\Finding.cs">
+      <Link>ProjectChecker\Models\Finding.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Models\OptionDef.cs">
+      <Link>ProjectChecker\Models\OptionDef.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Models\ProjectData.cs">
+      <Link>ProjectChecker\Models\ProjectData.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\ProjectLoader.cs">
+      <Link>ProjectChecker\Services\ProjectLoader.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\ChapterSplitter.cs">
+      <Link>ProjectChecker\Services\ChapterSplitter.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\ProjectTextCache.cs">
+      <Link>ProjectChecker\Services\ProjectTextCache.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\BookCatalog.cs">
+      <Link>ProjectChecker\Services\BookCatalog.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\SharedFile.cs">
+      <Link>ProjectChecker\Services\SharedFile.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\Usfm.cs">
+      <Link>ProjectChecker\Services\Usfm.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\PyRegex.cs">
+      <Link>ProjectChecker\Services\PyRegex.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\PyText.cs">
+      <Link>ProjectChecker\Services\PyText.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\Fixes.cs">
+      <Link>ProjectChecker\Services\Fixes.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\CapsIgnore.cs">
+      <Link>ProjectChecker\Services\CapsIgnore.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\FootnoteTokenizer.cs">
+      <Link>ProjectChecker\Services\FootnoteTokenizer.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\StylesheetService.cs">
+      <Link>ProjectChecker\Services\StylesheetService.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\BookNamesService.cs">
+      <Link>ProjectChecker\Services\BookNamesService.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\ReportRenderer.cs">
+      <Link>ProjectChecker\Services\ReportRenderer.cs</Link>
+    </Compile>
+    <Compile Include="..\..\..\Project_Checker\ProjectChecker\Services\ProjectPaths.cs">
+      <Link>ProjectChecker\Services\ProjectPaths.cs</Link>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\Project_Settings\ProjectSettingsPlugin\Resources\usfm.sty">
+      <LogicalName>ProjectSettings.usfm.sty</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\..\Marker_Spaces\MarkerSpacesPlugin\Resources\usfm.sty">
+      <LogicalName>MarkerSpaces.usfm.sty</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\..\Special_Features\SpecialFeaturesPlugin\Resources\features.tsv">
+      <LogicalName>SpecialFeatures.features.tsv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\..\Project_Checker\ProjectChecker\Resources\usfm.sty">
+      <LogicalName>ProjectChecker.usfm.sty</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\plugin\PublicationReadiness_UserGuide.rtf" Condition="Exists('..\..\plugin\PublicationReadiness_UserGuide.rtf')">
+      <LogicalName>PublicationReadiness.UserGuide.rtf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\plugin\PublicationReadiness_UserGuide_sp.rtf" Condition="Exists('..\..\plugin\PublicationReadiness_UserGuide_sp.rtf')">
+      <LogicalName>PublicationReadiness.UserGuide_sp.rtf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\plugin\PublicationReadiness_UserGuide_fr.rtf" Condition="Exists('..\..\plugin\PublicationReadiness_UserGuide_fr.rtf')">
+      <LogicalName>PublicationReadiness.UserGuide_fr.rtf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(IntermediateOutputPath)PcStrings_en.xaml">
+      <LogicalName>ProjectChecker.Strings.en.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(IntermediateOutputPath)PcStrings_es.xaml">
+      <LogicalName>ProjectChecker.Strings.es.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(IntermediateOutputPath)PcStrings_fr.xaml">
+      <LogicalName>ProjectChecker.Strings.fr.xaml</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Target Name="CopyPcStrings" BeforeTargets="PrepareForBuild">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Copy SourceFiles="..\..\..\Project_Checker\ProjectChecker\Resources\Strings.en.xaml" DestinationFiles="$(IntermediateOutputPath)PcStrings_en.xaml" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="..\..\..\Project_Checker\ProjectChecker\Resources\Strings.es.xaml" DestinationFiles="$(IntermediateOutputPath)PcStrings_es.xaml" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="..\..\..\Project_Checker\ProjectChecker\Resources\Strings.fr.xaml" DestinationFiles="$(IntermediateOutputPath)PcStrings_fr.xaml" SkipUnchangedFiles="true" />
+  </Target>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

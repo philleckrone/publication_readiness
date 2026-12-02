@@ -1,0 +1,5 @@
+c:\ClaudeCode Projects\Publication_Readiness\tests\TestHost\obj\Release\TestHost.csprojResolveAssemblyReference.cache
+c:\ClaudeCode Projects\Publication_Readiness\tests\TestHost\bin\Release\PublicationReadinessTestHost.exe
+c:\ClaudeCode Projects\Publication_Readiness\tests\TestHost\bin\Release\PublicationReadinessTestHost.pdb
+c:\ClaudeCode Projects\Publication_Readiness\tests\TestHost\obj\Release\PublicationReadinessTestHost.exe
+c:\ClaudeCode Projects\Publication_Readiness\tests\TestHost\obj\Release\PublicationReadinessTestHost.pdb

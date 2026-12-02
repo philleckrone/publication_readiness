@@ -1,0 +1,25 @@
+﻿Publication Readiness is a Paratext tool that shows, in one window, how ready a project is for publication. It follows the steps of getting a text ready: the project settings, which basic checks were run on which books and which are out of date because the book changed since, the inventories, unusual markers, the Wordlist and Biblical Terms, parallel passages, special formatting, titles, the glossary and figures, and open notes. Each finding says in plain words what to do, and a double-click goes to the place in Paratext. Each scan shows what changed since the last one, and the report can be saved as a web page to share. A second tool, Publication Readiness (several projects), runs the same checks on several projects and writes one Excel spreadsheet, with a column per project. Both only read the projects.
+
+Download Install_Phils_tools.exe from the Paratext Plugins folder, and tick Publication Readiness (and Publication Readiness (several projects)) in it:
+https://short.do/HgUb7T
+
+0:23 How do I open Publication Readiness?
+0:31 What does Publication Readiness check?
+1:01 Which books need the basic checks run again?
+1:22 How do I get to a place in the text?
+1:34 Which finished parallel passages have changed?
+1:50 How do I see what changed since last time?
+2:08 Can I send the results to a consultant?
+2:21 What does the report look like?
+2:30 How do I compare several projects?
+2:39 How do I choose the projects?
+2:52 How long does it take?
+3:07 What is in the spreadsheet?
+3:22 How do I see the details of a step?
+3:39 How do I install the tool?
+
+Created with Claude AI.
+Narration: AI-generated voice (Microsoft Azure AI Speech, voice "Jenny").
+Music from Free To Use
+Source: https://freetouse.com/music
+Coconut Kind of Love by Aetheric
