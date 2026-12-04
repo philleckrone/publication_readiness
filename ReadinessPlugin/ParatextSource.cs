@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Xml;
 using Microsoft.Win32;
 using Paratext.PluginInterfaces;
@@ -106,7 +107,7 @@ namespace PublicationReadiness
     /// project folder is found (their text is what Paratext's check checksums were made from), else
     /// through GetUSFM.
     /// </summary>
-    internal sealed class ParatextSource : IReadinessSource
+    internal sealed class ParatextSource : IReadinessSource, IStageIssues, IVersificationInfo, IMissingRenderings
     {
         private readonly IPluginHost host;
         private readonly IProject project;
@@ -121,6 +122,68 @@ namespace PublicationReadiness
             dir = ProjectFolders.ResolveProjectDir(ProjectFolders.ProjectsDirectory(), project.ShortName, project.ID);
             files = new BookFiles(dir);
             books = project.AvailableBooks.Select(b => b.Number).OrderBy(n => n).ToList();
+        }
+
+        private ParatextProgress progress;
+
+        /// <summary>Paratext's own Assignments and Progress counts (1.10; ParatextProgress), made on first use.</summary>
+        private ParatextProgress Progress
+        {
+            get
+            {
+                if (progress == null) progress = new ParatextProgress(project);
+                return progress;
+            }
+        }
+
+        public string IssuesProblem { get { return Progress.Problem; } }
+
+        private ParatextTerms terms;
+
+        /// <summary>Paratext's own rendering matcher (1.12; ParatextTerms on ProjectWrapper.scrText), made on first use.</summary>
+        private ParatextTerms Terms
+        {
+            get
+            {
+                if (terms == null)
+                {
+                    FieldInfo f = project.GetType().GetField("scrText", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                    terms = new ParatextTerms(f != null ? f.GetValue(project) : null);
+                }
+                return terms;
+            }
+        }
+
+        public string RenderingsProblem { get { return Terms.Problem; } }
+
+        public IList<TermPlace> MissingRenderings(Func<int, int, bool> include, Action<int, int> progress)
+        {
+            return Terms.Find(include, progress);
+        }
+
+        // 1.12: the project's versification through the plugin API.
+        public int LastChapter(int bookNum)
+        {
+            try { return project.Versification.GetLastChapter(bookNum); }
+            catch (Exception) { return 0; }
+        }
+
+        public int LastVerse(int bookNum, int chapter)
+        {
+            try { return project.Versification.GetLastVerse(bookNum, chapter); }
+            catch (Exception) { return 0; }
+        }
+
+        public bool IsExcluded(int bookNum, int chapter, int verse)
+        {
+            try { return project.Versification.IsExcluded(bookNum * 1000000 + chapter * 1000 + verse); }
+            catch (Exception) { return false; }
+        }
+
+        public IList<CheckIssues> IssuesFor(int bookNum)
+        {
+            try { return Progress.For(bookNum); }
+            catch (Exception) { return null; }
         }
 
         public string ProjectName { get { return project.ShortName; } }

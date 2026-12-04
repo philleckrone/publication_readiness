@@ -57,6 +57,9 @@ namespace PublicationReadiness
         /// <summary>The Paratext tool that deals with it, for "Open in Paratext" (1.5): "wordlist:2", "terms:1",
         /// "parallel:2", "check:ChapterVerse", "inventory:chars:3"... (see ParatextOpen); empty = none.</summary>
         public string Open = "";
+        /// <summary>What a double-click (or Enter) on the line opens when it differs from Open (1.14): a basic check's
+        /// inventories or settings dialog ("inventory:punct+parfinal", "quoterules"...); empty = Open.</summary>
+        public string Setup = "";
         /// <summary>A number the snapshots compare between runs (-1 = none).</summary>
         public int Count = -1;
         public readonly List<Place> Places = new List<Place>();

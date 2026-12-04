@@ -26,6 +26,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="VrsFile.cs" />
+    <Compile Include="PtData.cs" />
     <Compile Include="..\..\ReadinessPlugin\Model.cs">
       <Link>Model.cs</Link>
     </Compile>
@@ -74,6 +76,12 @@
     <Compile Include="..\..\ReadinessPlugin\SectionsPhils.cs">
       <Link>SectionsPhils.cs</Link>
     </Compile>
+    <Compile Include="..\..\ReadinessPlugin\SectionsPlan.cs">
+      <Link>SectionsPlan.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\AdviceMarks.cs">
+      <Link>AdviceMarks.cs</Link>
+    </Compile>
     <Compile Include="..\..\ReadinessPlugin\PcApp.cs">
       <Link>PcApp.cs</Link>
     </Compile>
@@ -82,6 +90,12 @@
     </Compile>
     <Compile Include="..\..\ReadinessPlugin\RunChoice.cs">
       <Link>RunChoice.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\ParatextTerms.cs">
+      <Link>ParatextTerms.cs</Link>
+    </Compile>
+    <Compile Include="..\..\ReadinessPlugin\WrapTip.cs">
+      <Link>WrapTip.cs</Link>
     </Compile>
     <Compile Include="..\..\ProjectsPlugin\XlsxWriter.cs">
       <Link>XlsxWriter.cs</Link>

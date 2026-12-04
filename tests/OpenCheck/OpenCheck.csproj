@@ -25,6 +25,8 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="..\..\ReadinessPlugin\ParatextOpen.cs"><Link>ParatextOpen.cs</Link></Compile>
+    <Compile Include="..\..\ReadinessPlugin\ParatextProgress.cs"><Link>ParatextProgress.cs</Link></Compile>
+    <Compile Include="..\..\ReadinessPlugin\ParatextTerms.cs"><Link>ParatextTerms.cs</Link></Compile>
     <Compile Include="..\..\ReadinessPlugin\IReadinessSource.cs"><Link>IReadinessSource.cs</Link></Compile>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

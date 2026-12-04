@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Compares step 12's "Valid letters not in the language settings" row with the Project Settings Report.
+"""Compares step 13's "Valid letters not in the language settings" row with the Project Settings Report.
 
     python tests\\compare_psr.py PROJECTDIR [PROJECTDIR...]
 

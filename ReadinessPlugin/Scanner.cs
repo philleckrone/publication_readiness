@@ -34,7 +34,7 @@ namespace PublicationReadiness
         /// <summary>The progress line (sections that take long say what they are doing).</summary>
         public Scanner.Progress Progress;
         /// <summary>Text elements used in the chosen books (NFC) with their first place, and the books' publishable
-        /// text tokens (Project Settings' UsfmTextTokens); filled by step 3.</summary>
+        /// text tokens (Project Settings' UsfmTextTokens); filled by step 4.</summary>
         public Dictionary<string, Place> CharsFirst;
         public List<List<TextTok>> TokenBooks;
 
@@ -96,6 +96,7 @@ namespace PublicationReadiness
             var sections = new List<KeyValuePair<string, Func<ProjectData, Strings, Section, int>>>
             {
                 Pair("settings", SettingsSection),
+                Pair("plan", PlanSection),
                 Pair("checks", ChecksSection),
                 Pair("inventories", InventoriesSection),
                 Pair("markers", MarkersSection),
@@ -117,6 +118,10 @@ namespace PublicationReadiness
                 {
                     kv.Value(d, s, section);
                 }
+                catch (OperationCanceledException)
+                {
+                    throw;   // the user stopped the scan (1.13): not this section's error
+                }
                 catch (Exception e)
                 {
                     section.Findings.Clear();
@@ -127,7 +132,10 @@ namespace PublicationReadiness
             }
             foreach (Section sec in report.Sections)
                 foreach (Finding f in sec.Findings)
+                {
                     f.Open = OpenTarget(sec.Id, f.Id);
+                    f.Setup = SetupTarget(sec.Id, f.Id);
+                }
             return report;
         }
 
@@ -163,7 +171,8 @@ namespace PublicationReadiness
                 case "wordlist/summary": return "wordlist:3";      // undecided spellings
                 case "terms/summary":
                 case "terms/nonames":
-                case "terms/noother": return "terms:1";            // missing renderings
+                case "terms/noother":
+                case "terms/missing": return "terms:1";            // missing renderings
                 case "parallel/summary": return "parallel:1";      // not yet checked
                 case "parallel/changed": return "parallel:2";      // text changed since
                 case "inventories/chars": return "inventory:chars:3";        // undecided
@@ -172,7 +181,104 @@ namespace PublicationReadiness
                 case "inventories/punctinvalid": return "inventory:punct:2";
             }
             if (section == "checks" && finding.StartsWith("check-", StringComparison.Ordinal)) return "check:" + finding.Substring(6);
+            // 1.14 (the user's request: a double-click opens the tool, with all its options):
+            switch (section + "/" + finding)
+            {
+                case "markers/unknown":
+                case "markers/rare":
+                case "markers/rarepairs":
+                case "markers/blankheading":
+                case "markers/midline": return "inventory:markers";
+                case "wordlist/nostatus":
+                case "other/hyphenation": return "wordlist:0";          // hyphenation lives in the Wordlist
+                case "terms/guessed": return "terms";
+                case "notes/open": return "notes:4";                    // ThreadFactoryFilterType Unresolved
+                case "notes/conflicts": return "notes:5";               // UnresolvedConflicts
+                case "plan/noplan":
+                case "plan/plan":
+                case "plan/notplanned": return "projectplan";
+                case "plan/issues":
+                case "plan/issuesunread":
+                case "plan/nobooks": return "progress";
+                case "settings/encoding":
+                case "settings/stylesheet": return "properties:4";      // Project properties, Advanced tab
+                case "settings/language":
+                case "settings/versification": return "properties:0";   // General tab
+                case "settings/majorlanguage":
+                case "settings/ldml": return "language";
+                case "settings/quotes": return "quoterules";
+                case "settings/refsettings": return "refsettings";
+                case "settings/booknames": return "refsettings:booknames";
+                case "settings/customsty": return "plugin:CustomSty";
+                case "settings/customvrs": return "plugin:CustomVrs";
+                case "titles/headers": return "plugin:PhilsChecks:toc_examiner";
+                case "other/figures":
+                case "other/figuresmissing":
+                case "other/figuresnocaption": return "plugin:PhilsChecks:figure_caption";
+                case "titles/spaces":
+                case "phils/spaces": return "plugin:MarkerSpaces";
+                case "titles/numbered": return "plugin:NumberedBookTitles";
+                case "phils/psrletters": return "plugin:ProjectSettings";
+            }
+            if (section == "plan" && finding.StartsWith("stage-", StringComparison.Ordinal)) return "progress";
+            if (section == "special" && finding.Length > 0) return "plugin:SpecialFeatures";
+            if (section == "phils" && finding.StartsWith("cms-", StringComparison.Ordinal))
+            {
+                string id = CatalogId(finding.Substring(4));
+                return id.Length > 0 ? "plugin:PhilsChecks:" + id : "";
+            }
             return "";
+        }
+
+        /// <summary>
+        /// What a double-click on a basic check's line opens (1.14, the user's request): the inventories and settings
+        /// that decide what the check reports, as Paratext's Assignments and Progress "settings" link
+        /// (TasksControl.ShowCheckSettings) and the Checking menu open them. "" = the line's Open target.
+        /// </summary>
+        public static string SetupTarget(string section, string finding)
+        {
+            if (section != "checks" || !finding.StartsWith("check-", StringComparison.Ordinal)) return "";
+            switch (finding.Substring(6))
+            {
+                case "Character": return "inventory:chars";
+                case "Punctuation": return "inventory:punct+parfinal";
+                case "Marker": return "inventory:markers";
+                case "RepeatedWord": return "inventory:repeated";
+                case "MatchedPairs": return "inventory:pairs";
+                case "Capitalization": return "inventory:caps";
+                case "Quotation":
+                case "QuotationTypes": return "quoterules";
+                case "Reference": return "refsettings";
+                case "Numbers": return "numbersettings";
+            }
+            return "";
+        }
+
+        /// <summary>The Phils Custom (cms) Checks catalog id of a check Project Checker calls by its own id.</summary>
+        public static string CatalogId(string projectCheckerId)
+        {
+            switch (projectCheckerId)
+            {
+                case "toc": return "toc_examiner";
+                case "titles": return "find_titles";
+                case "sections": return "find_section_heads";
+                case "qerrors": return "q_errors";
+                case "nested": return "report_nested_styles";
+                case "footnotes": return "find_footnotes";
+                case "figures": return "figure_caption";
+                case "capverse": return "capital_at_verse";
+                case "midcap": return "mid_sentence_capital";
+                case "quotes": return "quotation_examiner";
+                case "shortv1": return "short_v_1";
+                case "refnomark": return "reference_without_markers";
+            }
+            return "";
+        }
+
+        /// <summary>The target a double-click opens: the setup target when there is one, else the Open target.</summary>
+        public static string DoubleClickTarget(Finding f)
+        {
+            return f == null ? "" : f.Setup.Length > 0 ? f.Setup : f.Open;
         }
 
         private static KeyValuePair<string, Func<ProjectData, Strings, Section, int>> Pair(string id, Func<ProjectData, Strings, Section, int> f)

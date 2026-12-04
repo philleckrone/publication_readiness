@@ -102,6 +102,7 @@ namespace PublicationReadiness
                 return s.F("F_checks_check", name);
             }
             if (fid.StartsWith("book-", StringComparison.Ordinal)) return fid.Substring(5);
+            if (fid.StartsWith("stage-", StringComparison.Ordinal)) return s.F("F_plan_stage", fid.Substring(6));
             foreach (ProjectResult r in results)
             {
                 Section sec = r.Report != null ? r.Report.Find(sectionId) : null;
@@ -114,6 +115,8 @@ namespace PublicationReadiness
         private static XlsxCell Cell(Finding f, Strings s)
         {
             CellStyle style = PlainStyle(f.Level);
+            // A plan stage (1.9): its name and books done ("Drafting: 25/27 books"); the count is for the history.
+            if (f.Id.StartsWith("stage-", StringComparison.Ordinal) && f.Value.Length > 0) return XlsxCell.Of(f.Value, style);
             if (f.Count >= 0) return XlsxCell.Of(f.Count, style);
             if (f.Value.Length > 0) return XlsxCell.Of(f.Value, style);
             return XlsxCell.Of(HtmlExport.LevelMark(f.Level) + " " + s["Level_" + f.Level], style);

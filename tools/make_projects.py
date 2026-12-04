@@ -10,9 +10,9 @@ BS = '\\'
 OWN = ["Model.cs", "IReadinessSource.cs", "BookFiles.cs", "BookText.cs", "Strings.cs", "Scanner.cs",
        "SectionsText.cs", "SectionsStatus.cs", "SectionsTools.cs", "Adapters.cs", "Snapshot.cs",
        "HtmlExport.cs", "ReadinessForm.cs", "BookChoice.cs", "BookChooserForm.cs",
-       "SectionsPhils.cs", "PcApp.cs", "TranslationPriorities.cs", "RunChoice.cs"]
+       "SectionsPhils.cs", "SectionsPlan.cs", "AdviceMarks.cs", "PcApp.cs", "TranslationPriorities.cs", "RunChoice.cs", "ParatextTerms.cs", "WrapTip.cs"]
 # Paratext access (needs PluginInterfaces): both plugins, not the test host.
-PARATEXT = ["ParatextSource.cs", "ParatextOpen.cs"]
+PARATEXT = ["ParatextSource.cs", "ParatextOpen.cs", "ParatextProgress.cs"]
 # The several-projects fork (folder ProjectsPlugin): its window, the spreadsheet.
 MULTI = ["XlsxWriter.cs", "ReadinessSheet.cs", "ProjectsForm.cs"]
 LINKED = [
@@ -197,7 +197,7 @@ projects = (HEAD + plugin_props("{3E7A9C15-2B64-4D8F-A1C3-9F5B7E2D4A86}", "Publi
                     + own("", MULTI) + own(one, OWN + PARATEXT) + linked(up2))
             + group(resources(up2, ".." + BS, MULTI_GUIDES, "plugin_projects") + pc_strings(up2)[0]) + pc_strings(up2)[1] + TAIL)
 host = (HEAD + HOST_PROPS
-        + group(['    <Compile Include="Program.cs" />'] + own(up2 + "ReadinessPlugin" + BS, OWN) + own(multi_from_host, MULTI) + linked(up3))
+        + group(['    <Compile Include="Program.cs" />', '    <Compile Include="VrsFile.cs" />', '    <Compile Include="PtData.cs" />'] + own(up2 + "ReadinessPlugin" + BS, OWN) + own(multi_from_host, MULTI) + linked(up3))
         + group(resources(up3, up2, GUIDES) + pc_strings(up3)[0]) + pc_strings(up3)[1] + TAIL)
 kw = dict(encoding="utf-8", newline="\r\n")
 open(os.path.join(ROOT, "ReadinessPlugin", "ReadinessPlugin.csproj"), "w", **kw).write(plugin)

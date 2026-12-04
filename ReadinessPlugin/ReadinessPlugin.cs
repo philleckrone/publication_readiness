@@ -93,7 +93,7 @@ namespace PublicationReadiness
                     return;
                 }
                 var form = new ReadinessForm(new ParatextSource(host, project), s, GuideAction(s));
-                try { form.Opener = new ParatextOpen(project); }
+                try { form.Opener = new ParatextOpen(host, project, UiLocale(host)); }
                 catch (Exception) { }   // "Open in Paratext" is optional: without it the window works as before
                 OpenWindows[id] = form;
                 form.FormClosed += delegate

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -214,8 +215,50 @@ namespace PublicationReadiness
             if (noNames.Count > 0) AddPlaces(sec.Add("nonames", Level.Warn, s.F("Bt_NoneNames", noNames.Count), noNames.Count), noNames);
             if (noOther.Count > 0) AddPlaces(sec.Add("noother", Level.Info, s.F("Bt_NoneOther", noOther.Count), noOther.Count), noOther);
             if (guessed > 0) AddPlaces(sec.Add("guessed", Level.Info, s.F("Bt_Guessed", guessed), guessed), guessedPlaces);
-            sec.Add("note", Level.Info, s["Bt_Note"]);
+            if (!MissingRenderings(d, s, sec)) sec.Add("note", Level.Info, s["Bt_Note"]);
             return 0;
+        }
+
+        /// <summary>
+        /// The places where none of a term's approved renderings is found in the verse and it is not denied (1.12,
+        /// from a user's readiness spreadsheet), from Paratext's own matcher (IMissingRenderings, ParatextTerms).
+        /// False = not counted here (outside Paratext, or this Paratext cannot): an Info line says so.
+        /// </summary>
+        private static bool MissingRenderings(ProjectData d, Strings s, Section sec)
+        {
+            var source = d.Source as IMissingRenderings;
+            string why = source == null ? "" : source.RenderingsProblem;
+            string problem = why == null ? null : why.Length == 0 ? s["Bt_MissingOutside"] : s.F("Bt_MissingProblem", why);
+            IList<TermPlace> places = null;
+            if (problem == null)
+            {
+                try
+                {
+                    places = source.MissingRenderings((b, c) => d.Texts.ContainsKey(b) && d.Choice.IncludesChapter(b, c),
+                        (i, n) => { if (d.Progress != null) d.Progress(s.F("Bt_Counting", i, n)); });
+                }
+                catch (Exception ex)
+                {
+                    Exception inner = ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex;
+                    problem = s.F("Bt_MissingProblem", inner.Message);
+                }
+                if (places == null && problem == null) problem = s.F("Bt_MissingProblem", "-");
+            }
+            if (problem != null)
+            {
+                sec.Add("missingnot", Level.Info, problem);
+                return false;
+            }
+            int terms = places.Select(p => p.TermId).Distinct(StringComparer.Ordinal).Count();
+            Finding f = sec.Add("missing", places.Count > 0 ? Level.Warn : Level.Ok,
+                places.Count > 0 ? s.F("Bt_Missing", places.Count, terms) : s["Bt_MissingNone"], places.Count);
+            if (places.Count > 0)
+            {
+                AddPlaces(f, places.Select(p => new Place(p.Book, p.Chapter, p.Verse,
+                    p.Gloss.Length > 0 ? p.TermId + " (" + p.Gloss + ")" : p.TermId)));
+                f.Action = s["Act_TermsMissing"];
+            }
+            return true;
         }
 
         // ------------------------------------------------------------------ 7. Parallel passages
@@ -311,59 +354,100 @@ namespace PublicationReadiness
 
         // ------------------------------------------------------------------ 11. Notes
 
+        /// <summary>One comment of a note, as read from a Notes_*.xml file.</summary>
+        private sealed class NoteComment
+        {
+            public DateTimeOffset Date;
+            public bool HasDate, Deleted;
+            public int Order;                       // reading order, to keep sorting stable
+            public string Ref = "", Status = "", Type = "", Text;
+        }
+
+        /// <summary>A note worked out from its comments in DATE order: a note's comments are spread over
+        /// one file per user, so file order is not time order (ZTG: a "todo" read after the later "deleted").</summary>
         private sealed class NoteThread
         {
-            public string Ref, FirstType, LastStatus = "", Text;
-            public bool Deleted, Started;
+            public string Ref = "", FirstType = "", LastStatus = "", Text;
+            public bool Deleted;
+        }
+
+        private static NoteThread MakeThread(List<NoteComment> cs)
+        {
+            cs.Sort((a, b) =>
+            {
+                if (a.HasDate != b.HasDate) return a.HasDate ? 1 : -1;
+                int c = a.HasDate ? a.Date.CompareTo(b.Date) : 0;
+                return c != 0 ? c : a.Order.CompareTo(b.Order);
+            });
+            var t = new NoteThread { Ref = cs[0].Ref, FirstType = cs[0].Type, Text = cs[0].Text, Deleted = true };
+            foreach (NoteComment c in cs)
+            {
+                if (c.Status.Length > 0) t.LastStatus = c.Status;
+                if (!c.Deleted) t.Deleted = false;
+                if (t.Text == null && c.Text != null) t.Text = c.Text;
+            }
+            return t;
         }
 
         private static int NotesSection(ProjectData d, Strings s, Section sec)
         {
-            var threads = new Dictionary<string, NoteThread>(StringComparer.Ordinal);
+            var comments = new Dictionary<string, List<NoteComment>>(StringComparer.Ordinal);
+            int readOrder = 0;
             if (d.Dir != null)
             {
                 foreach (string file in Directory.GetFiles(d.Dir, "Notes_*.xml"))
                 {
                     using (XmlReader r = OpenXml(file))
                     {
-                        NoteThread t = null;
-                        bool typeSeen = false;
-                        while (r.Read())
+                        NoteComment cm = null;
+                        bool more = r.Read();
+                        while (more)
                         {
-                            if (r.NodeType != XmlNodeType.Element) continue;
+                            if (r.NodeType != XmlNodeType.Element) { more = r.Read(); continue; }
                             if (r.Name == "Comment")
                             {
+                                cm = null;
                                 string id = r.GetAttribute("Thread");
-                                if (string.IsNullOrEmpty(id)) { t = null; continue; }
-                                if (!threads.TryGetValue(id, out t)) threads[id] = t = new NoteThread { Ref = r.GetAttribute("VerseRef") ?? "" };
-                                typeSeen = t.Started;
-                                t.Started = true;
-                                if (string.Equals(r.GetAttribute("Deleted"), "true", StringComparison.OrdinalIgnoreCase)) t.Deleted = true;
+                                if (!string.IsNullOrEmpty(id))
+                                {
+                                    cm = new NoteComment { Order = readOrder++, Ref = r.GetAttribute("VerseRef") ?? "" };
+                                    cm.HasDate = DateTimeOffset.TryParse(r.GetAttribute("Date") ?? "", System.Globalization.CultureInfo.InvariantCulture,
+                                        System.Globalization.DateTimeStyles.None, out cm.Date);
+                                    cm.Deleted = string.Equals(r.GetAttribute("Deleted"), "true", StringComparison.OrdinalIgnoreCase);
+                                    List<NoteComment> list;
+                                    if (!comments.TryGetValue(id, out list)) comments[id] = list = new List<NoteComment>();
+                                    list.Add(cm);
+                                }
+                                more = r.Read();
                             }
-                            else if (t != null && r.Name == "Status")
+                            // ReadElementContentAsString / ReadInnerXml already move to the next node: don't Read again.
+                            else if (cm != null && r.Name == "Status")
                             {
-                                string st = r.ReadElementContentAsString().Trim();
-                                if (st.Length > 0) t.LastStatus = st;
+                                cm.Status = r.ReadElementContentAsString().Trim();
+                                more = !r.EOF;
                             }
-                            else if (t != null && r.Name == "Contents" && t.Text == null)
+                            else if (cm != null && r.Name == "Type")
+                            {
+                                cm.Type = r.ReadElementContentAsString().Trim();
+                                more = !r.EOF;
+                            }
+                            else if (cm != null && r.Name == "Contents" && cm.Text == null)
                             {
                                 string c = Regex.Replace(r.ReadInnerXml(), "<[^>]*>", " ");
                                 c = Regex.Replace(System.Net.WebUtility.HtmlDecode(c), @"\s+", " ").Trim();
-                                t.Text = c.Length > 100 ? c.Substring(0, 100) + "\u2026" : c;
+                                cm.Text = c.Length > 100 ? c.Substring(0, 100) + "\u2026" : c;
+                                more = !r.EOF;
                             }
-                            else if (t != null && r.Name == "Type" && !typeSeen)
-                            {
-                                t.FirstType = r.ReadElementContentAsString().Trim();
-                                typeSeen = true;
-                            }
+                            else more = r.Read();
                         }
                     }
                 }
             }
             var open = new List<Place>();
             var conflicts = new List<Place>();
-            foreach (NoteThread t in threads.Values)
+            foreach (List<NoteComment> cs in comments.Values)
             {
+                NoteThread t = MakeThread(cs);
                 if (t.Deleted || t.LastStatus == "done" || t.LastStatus == "deleted") continue;
                 int book, c, v1, v2;
                 ParseRef(t.Ref, out book, out c, out v1, out v2);

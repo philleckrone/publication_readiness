@@ -4,7 +4,7 @@
 
 EN = [
 u'# PURPOSE',
-u'Publication Readiness (several projects) is a Paratext plugin that runs the checks of Publication Readiness on several projects at once and writes the results to one Excel spreadsheet: one column per project, one row per step (settings, basic checks, inventories, markers, wordlist, Biblical Terms, parallel passages, special formatting, titles, glossary and figures, notes). It helps a supervisor or consultant see at a glance where each project stands. It only reads the projects: it changes nothing in them and writes nothing into their folders.',
+u'Publication Readiness (several projects) is a Paratext plugin that runs the checks of Publication Readiness on several projects at once and writes the results to one Excel spreadsheet: one column per project, one row per step (settings, project plan, basic checks, inventories, markers, wordlist, Biblical Terms, parallel passages, special formatting, titles, glossary and figures, notes). It helps a supervisor or consultant see at a glance where each project stands. It only reads the projects: it changes nothing in them and writes nothing into their folders.',
 u'For the full detail of one project, with the places in the text and go-to, use Tools > Publication Readiness... in that project.',
 u'# INSTALLING',
 u'1. Download Install_Phils_tools.exe from the Paratext_Plugins folder. If your browser warns about the file, choose to keep it.',
@@ -30,7 +30,7 @@ u'> The spreadsheet is a snapshot: make a new one after the teams have worked on
 
 ES = [
 u'# PROPÓSITO',
-u'Preparación para la publicación (varios proyectos) es un complemento de Paratext que ejecuta las revisiones de Preparación para la publicación en varios proyectos a la vez y escribe los resultados en una hoja de cálculo de Excel: una columna por proyecto, una fila por paso (configuración, verificaciones básicas, inventarios, marcadores, lista de palabras, términos bíblicos, pasajes paralelos, formato especial, títulos, glosario e ilustraciones, notas). Ayuda a un supervisor o consultor a ver de un vistazo cómo está cada proyecto. Solo lee los proyectos: no cambia nada en ellos y no escribe nada en sus carpetas.',
+u'Preparación para la publicación (varios proyectos) es un complemento de Paratext que ejecuta las revisiones de Preparación para la publicación en varios proyectos a la vez y escribe los resultados en una hoja de cálculo de Excel: una columna por proyecto, una fila por paso (configuración, plan del proyecto, verificaciones básicas, inventarios, marcadores, lista de palabras, términos bíblicos, pasajes paralelos, formato especial, títulos, glosario e ilustraciones, notas). Ayuda a un supervisor o consultor a ver de un vistazo cómo está cada proyecto. Solo lee los proyectos: no cambia nada en ellos y no escribe nada en sus carpetas.',
 u'Para el detalle completo de un proyecto, con los lugares en el texto e "Ir a", use Herramientas > Preparación para la publicación... en ese proyecto.',
 u'# INSTALACIÓN',
 u'1. Descargue Install_Phils_tools.exe de la carpeta Paratext_Plugins. Si el navegador le advierte sobre el archivo, elija conservarlo.',
@@ -56,7 +56,7 @@ u'> La hoja de cálculo es una foto del momento: cree una nueva después de que 
 
 FR = [
 u'# BUT',
-u'Préparation à la publication (plusieurs projets) est un module complémentaire de Paratext qui effectue les examens de Préparation à la publication sur plusieurs projets à la fois et écrit les résultats dans un classeur Excel : une colonne par projet, une ligne par étape (paramètres, vérifications de base, inventaires, marqueurs, liste de mots, termes bibliques, passages parallèles, mise en forme spéciale, titres, glossaire et illustrations, notes). Il aide un superviseur ou un consultant à voir d\'un coup d\'œil où en est chaque projet. Il lit seulement les projets : il n\'y change rien et n\'écrit rien dans leurs dossiers.',
+u'Préparation à la publication (plusieurs projets) est un module complémentaire de Paratext qui effectue les examens de Préparation à la publication sur plusieurs projets à la fois et écrit les résultats dans un classeur Excel : une colonne par projet, une ligne par étape (paramètres, plan de projet, vérifications de base, inventaires, marqueurs, liste de mots, termes bibliques, passages parallèles, mise en forme spéciale, titres, glossaire et illustrations, notes). Il aide un superviseur ou un consultant à voir d\'un coup d\'œil où en est chaque projet. Il lit seulement les projets : il n\'y change rien et n\'écrit rien dans leurs dossiers.',
 u'Pour le détail complet d\'un projet, avec les endroits dans le texte et « Aller à », utilisez Outils > Préparation à la publication... dans ce projet.',
 u'# INSTALLATION',
 u'1. Téléchargez Install_Phils_tools.exe depuis le dossier Paratext_Plugins. Si votre navigateur vous avertit au sujet du fichier, choisissez de le conserver.',

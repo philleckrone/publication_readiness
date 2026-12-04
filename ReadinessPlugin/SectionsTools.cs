@@ -128,6 +128,12 @@ namespace PublicationReadiness
                             foreach (string f in Directory.GetFiles(folder)) files.Add(Path.GetFileName(f));
                 List<Place> missing = figures.Where(f => !files.Contains(Path.GetFileName(f.Text.Replace('/', '\\')))).ToList();
                 if (missing.Count > 0) AddPlaces(sec.Add("figuresmissing", Level.Warn, s.F("Ot_FiguresMissing", missing.Count), missing.Count), missing).Action = s["Act_Figures"];
+
+                // 1.12 (a user's readiness spreadsheet): figures whose caption is empty.
+                List<Place> noCaption = d.Texts.Keys.OrderBy(x => x).SelectMany(b => d.Texts[b].Figures
+                    .Where(f => string.IsNullOrEmpty(f.Caption)).Select(f => new Place(b, f.Chapter, f.Verse, f.Value))).ToList();
+                if (noCaption.Count > 0)
+                    AddPlaces(sec.Add("figuresnocaption", Level.Info, s.F("Ot_FiguresNoCaption", noCaption.Count), noCaption.Count), noCaption).Action = s["Act_FigCaption"];
             }
 
             if (d.HasFile("hyphenatedWords.txt"))

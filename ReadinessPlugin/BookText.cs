@@ -37,6 +37,8 @@ namespace PublicationReadiness
     {
         public string Value;
         public int Chapter, Verse;
+        /// <summary>A figure's caption ("" = none; 1.12). Null for words.</summary>
+        public string Caption;
     }
 
     /// <summary>
@@ -60,12 +62,15 @@ namespace PublicationReadiness
         public readonly List<Tagged> GlossaryWords = new List<Tagged>();
         public readonly List<Tagged> Keywords = new List<Tagged>();
         public readonly List<Tagged> Figures = new List<Tagged>();
+        /// <summary>Verse bridges (1.12): chapter*1000+first verse -> last verse ("\v 3-5").</summary>
+        public readonly Dictionary<int, int> BridgeEnds = new Dictionary<int, int>();
         /// <summary>Verse numbers that start in the middle of a poetic line.</summary>
         public readonly List<Place> MidLineVerses = new List<Place>();
         /// <summary>Header lines (\h, \toc1-3, \mt...): marker -> text, first occurrence.</summary>
         public readonly Dictionary<string, string> Header = new Dictionary<string, string>(StringComparer.Ordinal);
 
         private static readonly Regex MarkerRe = new Regex(@"\\(\+?)([A-Za-z0-9_-]*)(\*?)", RegexOptions.CultureInvariant);
+        private static readonly Regex BridgeRe = new Regex(@"^[a-z]?[-\u2010\u2011\u2013]([0-9]+)", RegexOptions.CultureInvariant);
         private static readonly Regex NumberRe = new Regex(@"\G[ \t\r\n]*([0-9]+)([^ \t\r\n\\]*)[ \t]?", RegexOptions.CultureInvariant);
         private static readonly Regex HeadingRe = new Regex(
             @"^(s\d*|ms\d*|mr|sr|r|d|sp|mt\d*|mte\d*|imt\d*|imte\d*|is\d*|iot|cl|qa|cd|sd\d*|qd|lit|rem|cp|ca|va|vp)$", RegexOptions.CultureInvariant);
@@ -169,6 +174,10 @@ namespace PublicationReadiness
                             MidLineVerses.Add(new Place(BookNum, chapter, value, "\\" + para));
                         verse = value;
                         if (paraUse != null) paraUse.HasContent = true;
+                        Match bridge = BridgeRe.Match(n.Groups[2].Value);
+                        int end;
+                        if (bridge.Success && int.TryParse(bridge.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out end) && end > value)
+                            BridgeEnds[chapter * 1000 + value] = end;
                     }
                 }
                 return pos;
@@ -222,12 +231,14 @@ namespace PublicationReadiness
         private void Text(string text, bool beforeClosing)
         {
             if (word != null && fig == null) word.Append(text);   // with any |lemma
+            // A figure keeps its |-separated fields (file, caption): before 1.12 they were cut off here first, so
+            // no \fig was ever counted.
+            if (fig != null) { fig.Append(text); return; }
             if (beforeClosing)
             {
                 int bar = text.IndexOf('|');
                 if (bar >= 0) text = text.Substring(0, bar);
             }
-            if (fig != null) { fig.Append(text); return; }
             if (note != null && callerPending)
             {
                 // The caller is the first non-blank piece after \f, \x...
@@ -280,16 +291,23 @@ namespace PublicationReadiness
         /// <summary>The figure's file: USFM 3 src="...", else USFM 2's second |-separated field.</summary>
         private void AddFigure(string raw)
         {
-            string file = null;
+            string file = null, caption = "";
             Match src = Regex.Match(raw, "src\\s*=\\s*\"([^\"]*)\"");
-            if (src.Success) file = src.Groups[1].Value;
+            string[] parts = raw.Split('|');
+            if (src.Success)
+            {
+                // USFM 3: \fig caption|src="..." size="..." ref="..."\fig*
+                file = src.Groups[1].Value;
+                caption = parts[0];
+            }
             else
             {
-                string[] parts = raw.Split('|');
+                // USFM 2: \fig DESC|FILE|SIZE|LOC|COPY|CAPTION|REF\fig*
                 if (parts.Length >= 2) file = parts[1];
+                if (parts.Length >= 6) caption = parts[5];
             }
             if (!string.IsNullOrEmpty(file) && file.Trim().Length > 0)
-                Figures.Add(new Tagged { Value = file.Trim(), Chapter = chapter, Verse = verse });
+                Figures.Add(new Tagged { Value = file.Trim(), Chapter = chapter, Verse = verse, Caption = (caption ?? "").Trim() });
         }
     }
 }

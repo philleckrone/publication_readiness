@@ -76,11 +76,16 @@
     <Compile Include="BookChoice.cs" />
     <Compile Include="BookChooserForm.cs" />
     <Compile Include="SectionsPhils.cs" />
+    <Compile Include="SectionsPlan.cs" />
+    <Compile Include="AdviceMarks.cs" />
     <Compile Include="PcApp.cs" />
     <Compile Include="TranslationPriorities.cs" />
     <Compile Include="RunChoice.cs" />
+    <Compile Include="ParatextTerms.cs" />
+    <Compile Include="WrapTip.cs" />
     <Compile Include="ParatextSource.cs" />
     <Compile Include="ParatextOpen.cs" />
+    <Compile Include="ParatextProgress.cs" />
     <Compile Include="..\..\Project_Settings\ProjectSettingsPlugin\SettingsFile.cs">
       <Link>ProjectSettings\SettingsFile.cs</Link>
     </Compile>

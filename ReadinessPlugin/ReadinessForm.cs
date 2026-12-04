@@ -20,11 +20,14 @@ namespace PublicationReadiness
         private readonly Strings s;
         private readonly Action showGuide;
 
-        private readonly Button btnBooks, btnRescan, btnExport, btnGuide, btnClose;
+        private readonly Button btnBooks, btnRescan, btnStop, btnExport, btnGuide, btnClose;
+        private bool booksAfterStop, closeAfterStop;
+        private WrapTip treeTip, gridTip;
         private BookChoice choice;
         private readonly Label lblStatus;
         private readonly TreeView tree;
-        private readonly TextBox txtAdvice;
+        private readonly RichTextBox txtAdvice;
+        private Font adviceBold;
         private readonly DataGridView grid;
         private readonly ImageList icons;
         private readonly BackgroundWorker worker = new BackgroundWorker();
@@ -68,11 +71,15 @@ namespace PublicationReadiness
             btnBooks = Btn(BooksLabel());
             btnBooks.Name = "Books";
             btnRescan = Btn(s["W_Rescan"]);
+            // Stop scan (1.13, the user's request): shown only while a scan runs.
+            btnStop = Btn(s["W_Stop"]);
+            btnStop.Name = "StopScan";
+            btnStop.Visible = false;
             btnExport = Btn(s["W_Export"]);
             btnGuide = Btn(s["W_Help"]);
             btnGuide.Visible = showGuide != null;
             lblStatus = new Label { AutoSize = true, Margin = new Padding(12, 8, 0, 0) };
-            top.Controls.AddRange(new Control[] { btnBooks, btnRescan, btnExport, btnGuide, lblStatus });
+            top.Controls.AddRange(new Control[] { btnBooks, btnRescan, btnStop, btnExport, btnGuide, lblStatus });
             layout.Controls.Add(top, 0, 0);
 
             var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical };
@@ -82,15 +89,31 @@ namespace PublicationReadiness
             tree = new TreeView
             {
                 Dock = DockStyle.Fill, ImageList = icons, HideSelection = false, ShowLines = false,
-                FullRowSelect = true, Indent = 22, ItemHeight = Font.Height + 8, ShowNodeToolTips = true,
+                FullRowSelect = true, Indent = 22, ItemHeight = Font.Height + 8, ShowNodeToolTips = false,
             };
+            // The tree's own tooltips sat at the mouse on one line, over the advice or off the screen (1.13):
+            // our own box wraps the text and stays inside the tree, just under the line.
+            treeTip = new WrapTip(tree);
+            tree.NodeMouseHover += delegate(object o, TreeNodeMouseHoverEventArgs e) { ShowTreeTip(e.Node); };
+            tree.MouseMove += delegate(object o, MouseEventArgs e) { if (treeTip.ShownFor != null && tree.GetNodeAt(e.Location) != treeTip.ShownFor) treeTip.Hide(); };
+            tree.MouseLeave += delegate { treeTip.Hide(); };
+            tree.MouseDown += delegate { treeTip.Hide(); };
+            tree.MouseWheel += delegate { treeTip.Hide(); };
+            tree.AfterSelect += delegate { treeTip.Hide(); };
+            tree.AfterCollapse += delegate { treeTip.Hide(); };
+            tree.Resize += delegate { treeTip.Hide(); };
             split.Panel1.Controls.Add(tree);
 
             var right = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
             right.RowStyles.Add(new RowStyle(SizeType.Absolute, 260));   // about 1.25 in taller than 1.0 (the user's request)
             right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             split.Panel2.Controls.Add(right);
-            txtAdvice = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BackColor = Color.FromArgb(244, 246, 248) };
+            // A RichTextBox so the key words can be highlighted (1.11, AdviceMarks); still plain text to WM_GETTEXT.
+            txtAdvice = new RichTextBox
+            {
+                Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = RichTextBoxScrollBars.Vertical,
+                BackColor = Color.FromArgb(244, 246, 248), DetectUrls = false, WordWrap = true, BorderStyle = BorderStyle.Fixed3D,
+            };
             right.Controls.Add(txtAdvice, 0, 0);
 
             grid = new DataGridView
@@ -99,12 +122,19 @@ namespace PublicationReadiness
                 AllowUserToDeleteRows = false, AllowUserToResizeRows = false, RowHeadersVisible = false,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None, BackgroundColor = SystemColors.Window,
-                BorderStyle = BorderStyle.FixedSingle,
+                BorderStyle = BorderStyle.FixedSingle, ShowCellToolTips = false,
             };
             grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = s["W_Reference"], Width = 130, SortMode = DataGridViewColumnSortMode.NotSortable });
             grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = s["W_What"], AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, SortMode = DataGridViewColumnSortMode.NotSortable });
             grid.RowTemplate.Height = Font.Height + 8;
             right.Controls.Add(grid, 0, 1);
+            gridTip = new WrapTip(grid);
+            grid.CellMouseEnter += delegate(object o, DataGridViewCellEventArgs e) { ShowGridTip(e.RowIndex, e.ColumnIndex); };
+            grid.CellMouseLeave += delegate { gridTip.Hide(); };
+            grid.MouseLeave += delegate { gridTip.Hide(); };
+            grid.MouseDown += delegate { gridTip.Hide(); };
+            grid.Scroll += delegate { gridTip.Hide(); };
+            grid.Resize += delegate { gridTip.Hide(); };
 
             var bottom = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0, 6, 0, 0) };
             btnClose = Btn(s["W_Close"]);
@@ -118,6 +148,7 @@ namespace PublicationReadiness
 
             btnBooks.Click += delegate { ChooseBooks(); };
             btnRescan.Click += delegate { StartScan(); };
+            btnStop.Click += delegate { StopScan(); };
             btnExport.Click += delegate { Export(); };
             btnGuide.Click += delegate { if (showGuide != null) showGuide(); };
             btnClose.Click += delegate { Close(); };
@@ -125,6 +156,17 @@ namespace PublicationReadiness
             btnOpen.Click += delegate { OpenSelected(); };
             grid.CurrentCellChanged += delegate { UpdateOpenButton(); };
             tree.AfterSelect += delegate { ShowSelection(); };
+            // A double-click or Enter on a finding opens it in Paratext (1.14, the user's request).
+            tree.NodeMouseDoubleClick += delegate(object o, TreeNodeMouseClickEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left && e.Node != null && e.Node.Tag is Finding) { tree.SelectedNode = e.Node; OpenFromTree(); }
+            };
+            // Enter is a dialog key for a TreeView: without this, the form takes it and KeyDown never sees it.
+            tree.PreviewKeyDown += delegate(object o, PreviewKeyDownEventArgs e) { if (e.KeyCode == Keys.Enter) e.IsInputKey = true; };
+            tree.KeyDown += delegate(object o, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter && tree.SelectedNode != null && tree.SelectedNode.Tag is Finding) { OpenFromTree(); e.Handled = e.SuppressKeyPress = true; }
+            };
             grid.CellValueNeeded += OnCellValueNeeded;
             grid.CellDoubleClick += delegate(object o, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0) GoToSelected(); };
             grid.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { GoToSelected(); e.Handled = true; } };
@@ -132,9 +174,25 @@ namespace PublicationReadiness
             KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.F1 && showGuide != null) showGuide(); };
 
             worker.WorkerReportsProgress = true;
+            worker.WorkerSupportsCancellation = true;
             worker.DoWork += delegate(object o, DoWorkEventArgs e)
             {
-                Report r = Scanner.Run(source, s, msg => worker.ReportProgress(0, msg), choice);
+                Report r;
+                try
+                {
+                    // A stop (1.13) takes effect at the next progress message: the next book, section or check.
+                    r = Scanner.Run(source, s, delegate(string msg)
+                    {
+                        if (worker.CancellationPending) throw new OperationCanceledException();
+                        worker.ReportProgress(0, msg);
+                    }, choice);
+                }
+                catch (OperationCanceledException)
+                {
+                    e.Cancel = true;   // nothing saved: no history, no HTML
+                    return;
+                }
+                if (worker.CancellationPending) { e.Cancel = true; return; }
                 Snapshot.CompareWithLast(r);
                 try { Snapshot.Save(r); }
                 catch (Exception) { }
@@ -145,7 +203,29 @@ namespace PublicationReadiness
             worker.ProgressChanged += delegate(object o, ProgressChangedEventArgs e) { SetStatus(e.UserState as string, true); };
             worker.RunWorkerCompleted += OnScanCompleted;
             Shown += delegate { StartScan(); };
-            FormClosing += delegate(object o, FormClosingEventArgs e) { if (worker.IsBusy) e.Cancel = true; };
+            // Closing during a scan stops it, and the window closes when it has stopped (1.13).
+            FormClosing += delegate(object o, FormClosingEventArgs e)
+            {
+                if (!worker.IsBusy) return;
+                e.Cancel = true;
+                closeAfterStop = true;
+                StopScan();
+            };
+            FormClosed += delegate { treeTip.Dispose(); gridTip.Dispose(); };
+        }
+
+        /// <summary>Stop scan (1.13): asks the scan to stop; OnScanCompleted finishes the job.</summary>
+        public void StopScan()
+        {
+            if (!worker.IsBusy || worker.CancellationPending) return;
+            worker.CancelAsync();
+            btnStop.Enabled = false;
+            SetStatus(s["W_Stopping"], true);
+        }
+
+        public bool IsScanning
+        {
+            get { return worker.IsBusy; }
         }
 
         public Report CurrentReport
@@ -162,7 +242,13 @@ namespace PublicationReadiness
         /// <summary>The Books button (1.3): choose the books to be published, save, and scan again.</summary>
         public void ChooseBooks()
         {
-            if (worker.IsBusy) return;
+            // During a scan (1.13, the user's request): stop it, and open the chooser once it has stopped.
+            if (worker.IsBusy)
+            {
+                booksAfterStop = true;
+                StopScan();
+                return;
+            }
             // The project's Paratext priorities are read afresh each time (1.7): the team may have changed them.
             List<Priority> priorities = TranslationPriorities.Read(source.ProjectDirectory);
             Func<int, bool> ticked = b => choice.UsesPriorities ? !choice.ExcludedBooksSet.Contains(b) : choice.Includes(b);
@@ -226,7 +312,10 @@ namespace PublicationReadiness
         public void StartScan()
         {
             if (worker.IsBusy) return;
-            btnBooks.Enabled = btnRescan.Enabled = btnExport.Enabled = false;
+            // Books stays usable during a scan (1.13): it stops the scan and opens the chooser.
+            btnRescan.Enabled = btnExport.Enabled = false;
+            btnStop.Enabled = btnStop.Visible = true;
+            booksAfterStop = false;
             clock = Stopwatch.StartNew();
             SetStatus(s.F("Working", "..."), true);
             worker.RunWorkerAsync();
@@ -235,6 +324,25 @@ namespace PublicationReadiness
         private void OnScanCompleted(object sender, RunWorkerCompletedEventArgs e)
         {
             btnBooks.Enabled = btnRescan.Enabled = true;
+            btnStop.Visible = false;
+            if (closeAfterStop)
+            {
+                BeginInvoke(new Action(Close));
+                return;
+            }
+            if (e.Cancelled)
+            {
+                // The previous report (if any) stays in the tree.
+                btnExport.Enabled = report != null;
+                SetStatus(s["W_Stopped"], false);
+                if (booksAfterStop)
+                {
+                    booksAfterStop = false;
+                    BeginInvoke(new Action(ChooseBooks));
+                }
+                if (ScanFinished != null) ScanFinished(this, EventArgs.Empty);
+                return;
+            }
             if (e.Error != null)
             {
                 SetStatus(s.F("W_Error", e.Error.Message), false);
@@ -252,8 +360,29 @@ namespace PublicationReadiness
             if (ScanFinished != null) ScanFinished(this, EventArgs.Empty);
         }
 
+        /// <summary>Shows a finding's full text, wrapped, under its line when the line is cut off (1.13, 1.14).</summary>
+        private void ShowTreeTip(TreeNode node)
+        {
+            if (node == null || string.IsNullOrEmpty(node.ToolTipText) || node.Bounds.Right <= tree.ClientSize.Width) { treeTip.Hide(); return; }
+            Rectangle near = new Rectangle(8, node.Bounds.Top, tree.ClientSize.Width - 16, node.Bounds.Height);
+            treeTip.Show(node, node.ToolTipText, near, tree.ClientSize.Width - 16);
+        }
+
+        /// <summary>The places list (1.14): a cut-off cell's whole text, wrapped, under its row, inside the list.</summary>
+        private void ShowGridTip(int row, int col)
+        {
+            if (row < 0 || col < 0 || row >= shown.Count) { gridTip.Hide(); return; }
+            Place p = shown[row];
+            string text = col == 0 ? (p.Book > 0 ? p.Reference : "") : p.Text;
+            Rectangle cell = grid.GetCellDisplayRectangle(col, row, false);
+            if (string.IsNullOrEmpty(text) || cell.Width <= 0
+                || TextRenderer.MeasureText(text, grid.Font).Width + 6 <= cell.Width) { gridTip.Hide(); return; }
+            gridTip.Show(row * 2 + col, text, new Rectangle(cell.Left, cell.Top, cell.Width, cell.Height), grid.ClientSize.Width - 8);
+        }
+
         private void FillTree()
         {
+            treeTip.Hide();
             string selected = tree.SelectedNode != null ? tree.SelectedNode.Name : null;
             tree.BeginUpdate();
             tree.Nodes.Clear();
@@ -289,25 +418,82 @@ namespace PublicationReadiness
             ShowSelection();
         }
 
+        /// <summary>
+        /// Shows the advice with its key words highlighted (1.11, AdviceMarks): the level word as a badge in the
+        /// level's colour, the action verbs bold in dark orange-red. RichTextBox keeps line breaks as "\n", so the
+        /// positions are worked out on that form.
+        /// </summary>
+        private void ShowAdvice(string advice, Level level, int levelStart, int levelLength)
+        {
+            if (levelStart > 0)
+                levelStart -= CountOf(advice.Substring(0, levelStart), "\r\n");
+            string text = advice.Replace("\r\n", "\n");
+            txtAdvice.SuspendLayout();
+            txtAdvice.Text = text;
+            try
+            {
+                if (adviceBold == null) adviceBold = new Font(txtAdvice.Font, FontStyle.Bold);
+                Color verb = ColorTranslator.FromHtml(HtmlExport.LevelColor(Level.Problem));
+                foreach (Mark m in AdviceMarks.Find(text, s, levelStart, levelLength))
+                {
+                    txtAdvice.Select(m.Start, m.Length);
+                    txtAdvice.SelectionFont = adviceBold;
+                    if (m.Kind == MarkKind.Level)
+                    {
+                        txtAdvice.SelectionBackColor = ColorTranslator.FromHtml(HtmlExport.LevelColor(level));
+                        txtAdvice.SelectionColor = ColorTranslator.FromHtml(HtmlExport.LevelTextColor(level));
+                    }
+                    else txtAdvice.SelectionColor = verb;
+                }
+            }
+            catch (Exception) { }   // the plain text is still there
+            txtAdvice.Select(0, 0);
+            txtAdvice.ScrollToCaret();
+            txtAdvice.ResumeLayout();
+        }
+
+        private static int CountOf(string text, string part)
+        {
+            int n = 0;
+            for (int i = text.IndexOf(part, StringComparison.Ordinal); i >= 0; i = text.IndexOf(part, i + part.Length, StringComparison.Ordinal)) n++;
+            return n;
+        }
+
         private void ShowSelection()
         {
             TreeNode node = tree.SelectedNode;
             Section sec = node == null ? null : node.Tag as Section ?? (node.Parent != null ? node.Parent.Tag as Section : null);
             Finding f = node == null ? null : node.Tag as Finding;
             string advice = sec != null ? sec.Advice : "";
+            int levelStart = -1, levelLength = 0;
             if (f != null)
             {
                 string chg = HtmlExport.Change(f, s);
-                advice = s.F("W_LevelLine", s["Level_" + f.Level], f.Text) + (chg.Length > 0 ? "  (" + chg + ")" : "")
-                    + Environment.NewLine + Environment.NewLine + advice;
+                // The level word gets its shape (1.11; the colour is never the only sign) and a badge below.
+                string levelWord = HtmlExport.LevelMark(f.Level) + " " + s["Level_" + f.Level];
+                string levelLine = s.F("W_LevelLine", levelWord, f.Text);
+                advice = levelLine + (chg.Length > 0 ? "  (" + chg + ")" : "") + Environment.NewLine + Environment.NewLine + advice;
+                levelStart = levelLine.IndexOf(levelWord, StringComparison.Ordinal);
+                levelLength = levelStart >= 0 ? levelWord.Length : 0;
                 // The plain "what to do" line comes first (the user's request, 1.1).
-                if (f.Action.Length > 0) advice = f.Action + Environment.NewLine + Environment.NewLine + advice;
+                if (f.Action.Length > 0)
+                {
+                    string before = f.Action + Environment.NewLine + Environment.NewLine;
+                    advice = before + advice;
+                    if (levelStart >= 0) levelStart += before.Length;
+                }
+            }
+            if (f != null)
+            {
+                string opens = DoubleClickText(f);
+                if (opens.Length > 0) advice += Environment.NewLine + Environment.NewLine + opens;
             }
             if (f == null) advice += Environment.NewLine + Environment.NewLine + s["W_SelectFinding"];
             else if (f.Places.Count == 0) advice += Environment.NewLine + Environment.NewLine + s["W_NoPlaces"];
-            txtAdvice.Text = advice;
+            ShowAdvice(advice, f != null ? f.Level : Level.Info, levelStart, levelLength);
             shown = f != null ? f.Places : new List<Place>();
             current = f;
+            gridTip.Hide();
             grid.RowCount = 0;
             grid.RowCount = shown.Count;
             grid.Invalidate();
@@ -318,7 +504,7 @@ namespace PublicationReadiness
         public IOpenInParatext Opener
         {
             get { return opener; }
-            set { opener = value; btnOpen.Visible = value != null; UpdateOpenButton(); }
+            set { opener = value; btnOpen.Visible = value != null; UpdateOpenButton(); if (report != null) ShowSelection(); }
         }
 
         /// <summary>The book the tool opens on: the selected place's, else the first place's (0 = none needed).</summary>
@@ -331,16 +517,87 @@ namespace PublicationReadiness
             return p != null ? p.Book : 0;
         }
 
-        private bool OpenNeedsBook(string target)
+        /// <summary>Only a basic check is run on one book; the other tools open on the place's book when there is one.</summary>
+        private static bool OpenNeedsBook(string target)
         {
-            return !target.StartsWith("inventory:", StringComparison.Ordinal);
+            return target.StartsWith("check:", StringComparison.Ordinal);
+        }
+
+        /// <summary>The tools that open at a book: the selected or first place's, else none (Paratext then shows the start).</summary>
+        private static bool OpensAtBook(string target)
+        {
+            foreach (string k in new[] { "check:", "wordlist", "terms", "parallel", "refsettings" })
+                if (target.StartsWith(k, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// The advice's last line (1.14): what a double-click on the line opens, in Paratext's own words, or why it
+        /// cannot (a plugin that is not installed). "" when nothing opens.
+        /// </summary>
+        private string DoubleClickText(Finding f)
+        {
+            string target = Scanner.DoubleClickTarget(f);
+            if (target.Length == 0 || opener == null) return "";
+            string label = OpenLabel(target);
+            if (label.Length == 0) return "";
+            if (!opener.CanOpen(target))
+                return target.StartsWith("plugin:", StringComparison.Ordinal) ? s.F("W_PluginMissing", label) : "";
+            return s.F("W_DoubleClick", label);
+        }
+
+        /// <summary>The name of what a target opens ("the Punctuation inventory and ..."), from the Op_* strings.</summary>
+        internal string OpenLabel(string target)
+        {
+            string[] parts = target.Split(':');
+            string key;
+            switch (parts[0])
+            {
+                case "inventory": key = "Op_inv_" + (parts.Length > 1 ? parts[1].Replace("+", "_") : ""); break;
+                case "plugin": key = "Op_plugin_" + (parts.Length > 1 ? parts[1] : ""); break;
+                case "properties": key = "Op_properties_" + (parts.Length > 1 ? parts[1] : "0"); break;
+                case "refsettings": key = parts.Length > 1 ? "Op_refsettings_booknames" : "Op_refsettings"; break;
+                case "notes": key = "Op_notes_" + (parts.Length > 1 ? parts[1] : "4"); break;
+                case "check": key = "Op_check"; break;
+                default: key = "Op_" + parts[0]; break;
+            }
+            if (!s.Has(key)) return "";
+            string text = s[key];
+            if (parts[0] == "plugin" && parts.Length > 2) text = s.F("Op_plugin_check", text, CheckName(parts[2]));
+            return text;
+        }
+
+        /// <summary>A Phils Custom (cms) Checks check's name for the advice: the finding's own wording is not at hand, so the catalog id's.</summary>
+        private string CheckName(string catalogId)
+        {
+            string key = "Op_cms_" + catalogId;
+            return s.Has(key) ? s[key] : catalogId;
+        }
+
+        /// <summary>Opens the selected finding's double-click target (1.14).</summary>
+        private void OpenFromTree()
+        {
+            Finding f = current;
+            if (opener == null || f == null) return;
+            string target = Scanner.DoubleClickTarget(f);
+            if (target.Length == 0 || !opener.CanOpen(target)) return;
+            OpenTarget(target);
+        }
+
+        private void OpenTarget(string target)
+        {
+            int book = OpensAtBook(target) ? OpenBook() : 0;
+            if (OpenNeedsBook(target) && book <= 0) return;
+            string why = opener.Open(target, book, 0);
+            if (why != null)
+                MessageBox.Show(this, s.F("W_OpenFailed", why), s["ToolName"], MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void UpdateOpenButton()
         {
             if (btnOpen == null) return;
             bool can = opener != null && current != null && current.Open.Length > 0 && opener.CanOpen(current.Open);
-            int book = can && OpenNeedsBook(current.Open) ? OpenBook() : 0;
+            int book = can && OpensAtBook(current.Open) ? OpenBook() : 0;
             if (can && OpenNeedsBook(current.Open) && book <= 0) can = false;
             btnOpen.Enabled = can;
             btnOpen.Text = book > 0 ? s.F("W_OpenBook", Books.Code(book)) : s["W_Open"];
@@ -350,10 +607,7 @@ namespace PublicationReadiness
         private void OpenSelected()
         {
             if (opener == null || current == null || current.Open.Length == 0) return;
-            int book = OpenNeedsBook(current.Open) ? OpenBook() : 0;
-            string why = opener.Open(current.Open, book, 0);
-            if (why != null)
-                MessageBox.Show(this, s.F("W_OpenFailed", why), s["ToolName"], MessageBoxButtons.OK, MessageBoxIcon.Information);
+            OpenTarget(current.Open);
         }
 
         private void OnCellValueNeeded(object sender, DataGridViewCellValueEventArgs e)
