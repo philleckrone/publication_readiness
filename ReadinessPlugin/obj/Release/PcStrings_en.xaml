@@ -351,7 +351,7 @@
     <sys:String x:Key="Rpt_quotes_MultiNote">When a level lists more than one opener, the continuer applies to whichever opener began the quotation, not to a specific one.</sys:String>
     <sys:String x:Key="Rpt_quotes_S3">3. Unclosed and orphaned quotation marks</sys:String>
     <sys:String x:Key="Rpt_quotes_UnclosedHead">{0} unclosed quote(s) at end of book:</sys:String>
-    <sys:String x:Key="Rpt_quotes_UnclosedItem">{0} &amp;mdash; opened with {1} at level {2}, ref {3}, never closed before end of book</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedItem">{0}: {1} opened here (level {2}), {3}</sys:String>
     <sys:String x:Key="Rpt_quotes_More">+{0} more not shown.</sys:String>
     <sys:String x:Key="Rpt_quotes_NoneFound">None found.</sys:String>
     <sys:String x:Key="Rpt_quotes_OrphanLabel">{0} used as a closer with no matching opener</sys:String>
@@ -364,6 +364,12 @@
     <sys:String x:Key="Rpt_quotes_UnusualLabel">{0} in an unexpected position</sys:String>
     <sys:String x:Key="Rpt_quotes_NoUnusual">No unusual placements found.</sys:String>
     <sys:String x:Key="Rpt_quotes_Shown">{0} ({1} shown)</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedIntro">Each line is a quotation that was opened and not closed. Look near that verse for a missing closing mark, an opening mark typed where a closing one belongs, or a new paragraph that goes on with the quotation but does not start with the continuer.</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedTotal">{0} unclosed quotation(s)</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedBook">{0}: {1} unclosed</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedPara">no closing mark, and the next paragraph ({0}) does not start with the continuer</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedEnd">not closed before the end of the book</sys:String>
+    <sys:String x:Key="Rpt_quotes_NoUnclosed">No unclosed quotations found.</sys:String>
     <!-- BEGIN GENERATED CHECK STRINGS (tools/gen_cms_strings.py from the .cms files; do not edit by hand) -->
     <!-- toc: toc_examiner/toc_examiner.cms -->
     <sys:String x:Key="Check_toc_Name">Report of TOC</sys:String>

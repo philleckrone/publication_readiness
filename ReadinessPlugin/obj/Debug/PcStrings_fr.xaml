@@ -214,7 +214,7 @@
     <sys:String x:Key="Rpt_quotes_MultiNote">Lorsqu’un niveau a plusieurs ouvertures, le continuateur s’applique à celle qui a ouvert la citation, et non à une en particulier.</sys:String>
     <sys:String x:Key="Rpt_quotes_S3">3. Guillemets non fermés et orphelins</sys:String>
     <sys:String x:Key="Rpt_quotes_UnclosedHead">{0} guillemet(s) non fermé(s) en fin de livre :</sys:String>
-    <sys:String x:Key="Rpt_quotes_UnclosedItem">{0} &amp;mdash; ouvert par {1} au niveau {2}, réf. {3}, jamais fermé avant la fin du livre</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedItem">{0} : {1} ouverte ici (niveau {2}), {3}</sys:String>
     <sys:String x:Key="Rpt_quotes_More">+{0} autres non affichés.</sys:String>
     <sys:String x:Key="Rpt_quotes_NoneFound">Aucun trouvé.</sys:String>
     <sys:String x:Key="Rpt_quotes_OrphanLabel">{0} utilisé comme fermeture sans ouverture correspondante</sys:String>
@@ -500,4 +500,10 @@
     <sys:String x:Key="Msg_ReportSaved">Rapport enregistré : {0}</sys:String>
     <sys:String x:Key="List_Empty">(vide)</sys:String>
     <sys:String x:Key="Validation_TooLarge">La valeur est trop grande.</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedIntro">Chaque ligne est une citation ouverte et non fermée. Cherchez près de ce verset un guillemet fermant manquant, un guillemet ouvrant tapé à la place d'un guillemet fermant, ou un nouveau paragraphe qui poursuit la citation sans commencer par le guillemet de continuation.</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedTotal">{0} citation(s) non fermée(s)</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedBook">{0} : {1} non fermée(s)</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedPara">pas de guillemet fermant, et le paragraphe suivant ({0}) ne commence pas par le guillemet de continuation</sys:String>
+    <sys:String x:Key="Rpt_quotes_UnclosedEnd">non fermée avant la fin du livre</sys:String>
+    <sys:String x:Key="Rpt_quotes_NoUnclosed">Aucune citation non fermée.</sys:String>
 </ResourceDictionary>
