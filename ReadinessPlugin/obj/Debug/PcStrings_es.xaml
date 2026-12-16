@@ -378,6 +378,11 @@
     <sys:String x:Key="Rpt_quotes_UnclosedPara">sin comilla de cierre, y el párrafo siguiente ({0}) no empieza con la comilla de continuación</sys:String>
     <sys:String x:Key="Rpt_quotes_UnclosedEnd">no se cierra antes del fin del libro</sys:String>
     <sys:String x:Key="Rpt_quotes_NoUnclosed">No se encontraron citas sin cerrar.</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashNote">Settings.xml también indica {0} como apertura del nivel {1}: una cita abierta con esta raya {2}. Las citas dentro de ella son de nivel {3} o más.</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashOwn">se cierra con {0} o al final de su párrafo</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashEnds">termina al final de su párrafo</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashUnless">, salvo que el párrafo siguiente empiece con el continuador {0}</sys:String>
+    <sys:String x:Key="Rpt_titles_NoTitle">Sin título</sys:String>
     <!-- BEGIN GENERATED CHECK STRINGS (tools/gen_cms_strings.py from the .cms files; do not edit by hand) -->
     <!-- toc: toc_examiner_sp.cms -->
     <sys:String x:Key="Check_toc_Name">Informe de los TOC</sys:String>

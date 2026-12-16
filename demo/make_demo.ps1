@@ -494,7 +494,7 @@ Step 's06_export' @(, @(Btn '^Export HTML')) 0
 CloseWindow
 
 # 7. The report the scan wrote, rendered by headless Edge (the user's browser shows their tabs).
-$report = Join-Path $pdt 'local\PublicationReadiness\ReadinessReport.html'
+$report = Join-Path $pdt 'shared\Reports\ReadinessReport.html'
 if (-not (Test-Path -LiteralPath $report)) { throw "no $report" }
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if ($edge) {

@@ -506,4 +506,9 @@
     <sys:String x:Key="Rpt_quotes_UnclosedPara">pas de guillemet fermant, et le paragraphe suivant ({0}) ne commence pas par le guillemet de continuation</sys:String>
     <sys:String x:Key="Rpt_quotes_UnclosedEnd">non fermée avant la fin du livre</sys:String>
     <sys:String x:Key="Rpt_quotes_NoUnclosed">Aucune citation non fermée.</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashNote">Settings.xml indique aussi {0} comme ouverture du niveau {1}&amp;nbsp;: une citation ouverte par ce tiret {2}. Les citations à l’intérieur sont de niveau {3} ou plus.</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashOwn">se ferme par {0} ou à la fin de son paragraphe</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashEnds">se termine à la fin de son paragraphe</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashUnless">, sauf si le paragraphe suivant commence par le continuateur {0}</sys:String>
+    <sys:String x:Key="Rpt_titles_NoTitle">Pas de titre</sys:String>
 </ResourceDictionary>

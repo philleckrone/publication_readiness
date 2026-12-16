@@ -196,7 +196,7 @@ namespace PublicationReadiness
                 Snapshot.CompareWithLast(r);
                 try { Snapshot.Save(r); }
                 catch (Exception) { }
-                try { HtmlExport.Write(r, s, HtmlExport.DefaultPath(r.ProjectDirectory)); }
+                try { HtmlExport.WriteDefault(r, s); }
                 catch (Exception) { }
                 e.Result = r;
             };

@@ -11,11 +11,12 @@ namespace PublicationReadiness
     /// <summary>
     /// Each run's levels and counts, saved in &lt;project&gt;\local\PublicationReadiness\History\
     /// (local\ is not shared by Send/Receive), so the next run can show what changed. Places are not
-    /// saved. Only the newest MaxKept files are kept.
+    /// saved. Only the newest file is kept (MaxKept = 1, the user's choice in 1.18: the next run
+    /// compares with the last one only).
     /// </summary>
     public static class Snapshot
     {
-        public const int MaxKept = 60;
+        public const int MaxKept = 1;
         private const string Stamp = "yyyyMMdd-HHmmss";
 
         public static string Folder(string projectDir)

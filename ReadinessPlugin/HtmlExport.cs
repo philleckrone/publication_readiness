@@ -127,10 +127,35 @@ namespace PublicationReadiness
             File.WriteAllText(path, Build(r, s), new UTF8Encoding(false));
         }
 
+        /// <summary>
+        /// The report's place: &lt;project&gt;\shared\Reports\ReadinessReport.html, which Send/Receive
+        /// shares with the team (before 1.18 it was in local\PublicationReadiness, not shared).
+        /// </summary>
         public static string DefaultPath(string projectDir)
         {
             return projectDir == null ? null
+                : Path.Combine(Path.Combine(Path.Combine(projectDir, "shared"), "Reports"), "ReadinessReport.html");
+        }
+
+        public static string OldPath(string projectDir)
+        {
+            return projectDir == null ? null
                 : Path.Combine(Path.Combine(Path.Combine(projectDir, "local"), "PublicationReadiness"), "ReadinessReport.html");
+        }
+
+        /// <summary>Writes the report to DefaultPath and deletes the copy left in the old place (failures ignored).</summary>
+        public static void WriteDefault(Report r, Strings s)
+        {
+            string path = DefaultPath(r.ProjectDirectory);
+            if (path == null) return;
+            Write(r, s, path);
+            try
+            {
+                string old = OldPath(r.ProjectDirectory);
+                if (File.Exists(old)) File.Delete(old);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         private static string Badge(Level level, Strings s)

@@ -229,6 +229,7 @@ namespace PublicationReadinessTests
                 Snapshot.CompareWithLast(report);
                 Console.WriteLine("# compared with " + (report.PreviousWhen.HasValue ? report.PreviousWhen.Value.ToString("o") : "(none)"));
                 Snapshot.Save(report);
+                HtmlExport.WriteDefault(report, Strings.For(lang));   // as the window does after a scan
             }
             foreach (Section s in report.Sections)
             {

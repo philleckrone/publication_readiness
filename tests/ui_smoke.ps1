@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Smoke test of the Publication Readiness window (test host), without moving the mouse.
   powershell -ExecutionPolicy Bypass -File tests\ui_smoke.ps1 -Project <scratch copy of a project> -Out <folder> [-Lang es]
@@ -97,6 +97,9 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $goto = Join-Path $Out 'goto.log'
 Remove-Item $goto -ErrorAction SilentlyContinue
 $history = Join-Path $Project 'local\PublicationReadiness\History'
+$oldHtml = Join-Path $Project 'local\PublicationReadiness\ReadinessReport.html'
+New-Item -ItemType Directory -Force (Split-Path $oldHtml) | Out-Null
+Set-Content $oldHtml 'old report'   # 1.18: the first scan must delete this copy
 if (Test-Path $history) { Remove-Item $history -Recurse -Force }
 $settingsXml = Join-Path $Project 'local\PublicationReadiness\settings.xml'
 if (Test-Path $settingsXml) { Remove-Item $settingsXml -Force }
@@ -144,10 +147,20 @@ $tree = [PrWin]::Children($hwnd, 'SysTreeView32')[0]
 $edits = @([PrWin]::Children($hwnd, 'RichEdit')) + @([PrWin]::Children($hwnd, 'RICHEDIT'))
 $advice = $edits[0]
 
+# Since 1.18 only the newest history file is kept, so a finished scan shows as a new file name.
+# $n only names the scan; after each one the folder must hold exactly one file.
+$script:lastHistory = ''
+function NewestHistory { Get-ChildItem $history -Filter *.xml -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1 }
 function WaitRuns($n) {
   for ($i = 0; $i -lt 240; $i++) {
     Start-Sleep -Milliseconds 500
-    if (@(Get-ChildItem $history -Filter *.xml -ErrorAction SilentlyContinue).Count -ge $n -and [PrWin]::Roots($tree).Count -gt 0) { Start-Sleep -Milliseconds 800; return $true }
+    $newest = NewestHistory
+    if ($newest -ne $null -and $newest.Name -ne $script:lastHistory -and [PrWin]::Roots($tree).Count -gt 0) {
+      Start-Sleep -Milliseconds 800
+      $script:lastHistory = (NewestHistory).Name
+      Write-Host (Check (@(Get-ChildItem $history -Filter *.xml).Count -eq 1) "only the last history file kept (scan $n)")
+      return $true
+    }
   }
   return $false
 }
@@ -321,15 +334,16 @@ $rescan = [PrWin]::Children($hwnd, 'BUTTON') | Where-Object { [PrWin]::Text($_) 
 Check ($rescan -ne $null) "'$rescanText' button found"
 Start-Sleep -Seconds 1   # history file names have one-second resolution
 [void][PrWin]::PostMessage($rescan, 0x00F5, [IntPtr]0, [IntPtr]0)   # BM_CLICK
-Check (WaitRuns 2) 'second scan finished (2 history files)'
+Check (WaitRuns 2) 'second scan finished'
 $roots = [PrWin]::Roots($tree)
 [PrWin]::Select($tree, [PrWin]::Child($tree, $roots[2], 0))
 Start-Sleep -Milliseconds 600
 Check ([PrWin]::Text($advice) -match 'same as the last run|igual que la vez anterior|comme la fois|identique') 'advice compares with the last run'
 [PrWin]::Shot($hwnd, (Join-Path $Out "03_again_$Lang.png"))
 
-$html = Join-Path $Project 'local\PublicationReadiness\ReadinessReport.html'
-Check ((Test-Path $html) -and ((Get-Content $html -Raw -Encoding UTF8) -match '<h2 id="notes">')) 'HTML report written'
+$html = Join-Path $Project 'shared\Reports\ReadinessReport.html'
+Check ((Test-Path $html) -and ((Get-Content $html -Raw -Encoding UTF8) -match '<h2 id="notes">')) 'HTML report written to shared\Reports'
+Check (-not (Test-Path $oldHtml)) 'the old local copy of the report is deleted'
 
 # Books to be published (1.3).
 $T = @{
@@ -361,7 +375,7 @@ if ($msg -ne [IntPtr]::Zero) { [void][PrWin]::PostMessage($msg, 0x0111, [IntPtr]
 Start-Sleep -Milliseconds 400
 Start-Sleep -Seconds 1
 [void][PrWin]::PostMessage((Btn $dlg $T.ok), 0x00F5, [IntPtr]0, [IntPtr]0)
-Check (WaitRuns 3) 'scan again after choosing NT (3 history files)'
+Check (WaitRuns 3) 'scan again after choosing NT'
 $saved = if (Test-Path $settingsXml) { [xml](Get-Content $settingsXml -Raw -Encoding UTF8) } else { $null }
 $ex = if ($saved) { ' ' + $saved.PublicationReadinessSettings.ExcludedBooks + ' ' } else { '' }
 Check ($ex -match ' GEN ' -and $ex -match ' MAL ' -and $ex -notmatch ' MAT ' -and $ex -notmatch ' REV ') 'settings.xml leaves out the OT, keeps the NT'
@@ -388,7 +402,7 @@ Start-Sleep -Milliseconds 600
 [PrWin]::Shot($dlg, (Join-Path $Out "06_priorities_$Lang.png"))
 Start-Sleep -Seconds 1
 [void][PrWin]::PostMessage((Btn $dlg $T.ok), 0x00F5, [IntPtr]0, [IntPtr]0)
-Check (WaitRuns 4) 'scan again after choosing the Gospels priority (4 history files)'
+Check (WaitRuns 4) 'scan again after choosing the Gospels priority'
 $saved = if (Test-Path $settingsXml) { Get-Content $settingsXml -Raw -Encoding UTF8 } else { '' }
 Check ($saved -match '<Priority>78e96f61-6daa-4e9b-8177-80406cef05c2</Priority>') 'settings.xml remembers the Gospels priority by its id'
 Check ([PrWin]::Text((BooksBtn)).StartsWith($T.books + $T.prio)) "Books button names the priority ($([PrWin]::Text((BooksBtn))))"

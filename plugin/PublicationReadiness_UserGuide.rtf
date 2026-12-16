@@ -1,6 +1,6 @@
 {\rtf1\ansi\ansicpg1252\deff0\nouicompat{\fonttbl{\f0\fswiss\fcharset0 Arial;}}
 \viewkind4\uc1
-\pard\sa200\sl276\slmult1\f0\fs28\b PUBLICATION READINESS 1.17 (PARATEXT PLUGIN)\b0\fs22\par
+\pard\sa200\sl276\slmult1\f0\fs28\b PUBLICATION READINESS 1.23 (PARATEXT PLUGIN)\b0\fs22\par
 \par
 \b PURPOSE\b0\par
 Publication Readiness is a Paratext plugin. It answers the question "Is our project ready for publication?" in one window. It follows the order of the workshop guides "Preparing for publication" and "Checking Scripture for Publication": settings, basic checks, inventories, markers, wordlist, Biblical Terms, parallel passages, special formatting, titles, glossary and figures, notes, and Phil's tools. For each step it shows what is done, what is not done yet, and what is out of date because the text changed since. It only reads the project: it never changes the text or the settings.\par
@@ -1304,8 +1304,8 @@ Paratext priorities: when the project has priorities (made with Define prioritie
 Each level has its own shape as well as its colour, so the levels can be told apart without colours. There is no green, for users who cannot tell green from red. In step 1, each line says where in Paratext to change that setting.\par
 \par
 \b PROGRESS AND SHARING\b0\par
-Each scan is saved (levels and counts only) in the project's local\\PublicationReadiness\\History folder, which Send/Receive does not share. The next scan shows beside each finding what changed: "last run: 120, -15", "same as the last run" or "new since the last run". A scan is compared only with an earlier scan of the same books, so a New Testament scan is never set beside a whole-Bible one.\par
-Each scan also writes local\\PublicationReadiness\\ReadinessReport.html. "Export HTML..." saves a copy where you choose, to send to a consultant or a publisher.\par
+Each scan is saved (levels and counts only) in the project's local\\PublicationReadiness\\History folder, which Send/Receive does not share. Only the last scan is kept: each new one replaces it. The next scan shows beside each finding what changed: "last run: 120, -15", "same as the last run" or "new since the last run". A scan is compared only with a scan of the same books, so a New Testament scan is never set beside a whole-Bible one; after you change the books, the scan after next is compared again.\par
+Each scan also writes shared\\Reports\\ReadinessReport.html in the project folder, so the rest of the team sees it after Send/Receive. "Export HTML..." saves a copy where you choose, to send to a consultant or a publisher.\par
 \par
 \b NOTES\b0\par
 \tab The list helps you see where to look; it does not replace reading the text. "Something that occurs only once or twice is not necessarily wrong. Just because something occurs a lot doesn't mean it is correct."\par

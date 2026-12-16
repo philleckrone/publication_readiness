@@ -10,10 +10,10 @@ namespace PublicationReadiness
     /// </summary>
     public sealed class Strings
     {
-        public const string ToolVersion = "1.17";
+        public const string ToolVersion = "1.23";
 
         /// <summary>The several-projects plugin's version (bump on every change to it).</summary>
-        public const string ProjectsToolVersion = "1.12";
+        public const string ProjectsToolVersion = "1.18";
 
         public readonly string Language;   // "en", "es", "fr"
         private readonly Dictionary<string, string> table;

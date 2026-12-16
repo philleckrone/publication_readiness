@@ -370,6 +370,11 @@
     <sys:String x:Key="Rpt_quotes_UnclosedPara">no closing mark, and the next paragraph ({0}) does not start with the continuer</sys:String>
     <sys:String x:Key="Rpt_quotes_UnclosedEnd">not closed before the end of the book</sys:String>
     <sys:String x:Key="Rpt_quotes_NoUnclosed">No unclosed quotations found.</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashNote">Settings.xml also lists {0} as an opener of level {1}: a quotation opened with it {2}. Quotations inside it are level {3} and deeper.</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashOwn">closes with {0} or at the end of its paragraph</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashEnds">ends at the end of its paragraph</sys:String>
+    <sys:String x:Key="Rpt_quotes_DashUnless">, unless the next paragraph starts with the continuer {0}</sys:String>
+    <sys:String x:Key="Rpt_titles_NoTitle">No title</sys:String>
     <!-- BEGIN GENERATED CHECK STRINGS (tools/gen_cms_strings.py from the .cms files; do not edit by hand) -->
     <!-- toc: toc_examiner/toc_examiner.cms -->
     <sys:String x:Key="Check_toc_Name">Report of TOC</sys:String>
