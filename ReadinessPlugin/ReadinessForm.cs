@@ -25,6 +25,7 @@ namespace PublicationReadiness
         private WrapTip treeTip, gridTip;
         private BookChoice choice;
         private readonly Label lblStatus;
+        private readonly FlowLayoutPanel topBar;
         private readonly TreeView tree;
         private readonly RichTextBox txtAdvice;
         private Font adviceBold;
@@ -81,6 +82,10 @@ namespace PublicationReadiness
             lblStatus = new Label { AutoSize = true, Margin = new Padding(12, 8, 0, 0) };
             top.Controls.AddRange(new Control[] { btnBooks, btnRescan, btnStop, btnExport, btnGuide, lblStatus });
             layout.Controls.Add(top, 0, 0);
+            topBar = top;
+            // 1.25: a long status wraps inside the top bar; unbounded, it widened the layout and pushed the right pane
+            // and the bottom buttons off the window (seen with the Spanish "check is running" line).
+            top.Resize += delegate { FitStatus(); };
 
             var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical };
             layout.Controls.Add(split, 0, 1);
@@ -168,8 +173,8 @@ namespace PublicationReadiness
                 if (e.KeyCode == Keys.Enter && tree.SelectedNode != null && tree.SelectedNode.Tag is Finding) { OpenFromTree(); e.Handled = e.SuppressKeyPress = true; }
             };
             grid.CellValueNeeded += OnCellValueNeeded;
-            grid.CellDoubleClick += delegate(object o, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0) GoToSelected(); };
-            grid.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { GoToSelected(); e.Handled = true; } };
+            grid.CellDoubleClick += delegate(object o, DataGridViewCellEventArgs e) { if (e.RowIndex >= 0) GridActivate(); };
+            grid.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { GridActivate(); e.Handled = true; } };
             KeyPreview = true;
             KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.F1 && showGuide != null) showGuide(); };
 
@@ -302,8 +307,17 @@ namespace PublicationReadiness
             return bmp;
         }
 
+        /// <summary>Limits the status label to the room left in the top bar, so a long text wraps (1.25).</summary>
+        private void FitStatus()
+        {
+            if (topBar == null) return;
+            int w = topBar.ClientSize.Width - lblStatus.Left - lblStatus.Margin.Right - 8;
+            if (w > 80 && lblStatus.MaximumSize.Width != w) lblStatus.MaximumSize = new Size(w, 0);
+        }
+
         private void SetStatus(string text, bool busy)
         {
+            FitStatus();
             lblStatus.Text = text ?? "";
             lblStatus.ForeColor = busy ? Color.FromArgb(178, 106, 0) : SystemColors.ControlText;
             lblStatus.Font = new Font(Font, busy ? FontStyle.Bold : FontStyle.Regular);
@@ -485,6 +499,10 @@ namespace PublicationReadiness
             }
             if (f != null)
             {
+                // A book in the list of a basic check runs that check on it (1.24, the user's request). Before the
+                // tree's double-click line, which stays the last line (the guide says so).
+                if (RunsCheckFromGrid(f) && f.Places.Any(x => x.Book > 0))
+                    advice += Environment.NewLine + Environment.NewLine + s["W_DoubleClickRun"];
                 string opens = DoubleClickText(f);
                 if (opens.Length > 0) advice += Environment.NewLine + Environment.NewLine + opens;
             }
@@ -591,6 +609,13 @@ namespace PublicationReadiness
             string why = opener.Open(target, book, 0);
             if (why != null)
                 MessageBox.Show(this, s.F("W_OpenFailed", why), s["ToolName"], MessageBoxButtons.OK, MessageBoxIcon.Information);
+            else if (OpenNeedsBook(target) && !worker.IsBusy)
+            {
+                // 1.25: a check that finds nothing shows no list in Paratext, so say here that it ran.
+                string id = target.Substring(target.IndexOf(':') + 1);
+                string name = s.Has("Check_" + id) ? s["Check_" + id] : id;
+                SetStatus(s.F("W_CheckStarted", name, Books.Code(book)), true);
+            }
         }
 
         private void UpdateOpenButton()
@@ -615,6 +640,28 @@ namespace PublicationReadiness
             if (e.RowIndex < 0 || e.RowIndex >= shown.Count) return;
             Place p = shown[e.RowIndex];
             e.Value = e.ColumnIndex == 0 ? (p.Book > 0 ? p.Reference : "") : p.Text;
+        }
+
+        /// <summary>A basic check's finding whose check Paratext can run on one book (1.24).</summary>
+        private bool RunsCheckFromGrid(Finding f)
+        {
+            return opener != null && f != null && f.Open.StartsWith("check:", StringComparison.Ordinal) && opener.CanOpen(f.Open);
+        }
+
+        /// <summary>
+        /// Double-click or Enter on a place (1.24, the user's request): under a basic check, run that check on the row's
+        /// book; anywhere else, go to the place. The Go to button always goes to the place.
+        /// </summary>
+        private void GridActivate()
+        {
+            if (grid.CurrentRow == null) return;
+            int i = grid.CurrentRow.Index;
+            if (i >= 0 && i < shown.Count && shown[i].Book > 0 && RunsCheckFromGrid(current))
+            {
+                OpenTarget(current.Open);
+                return;
+            }
+            GoToSelected();
         }
 
         private void GoToSelected()

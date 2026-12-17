@@ -97,6 +97,9 @@
     <Compile Include="..\..\ReadinessPlugin\WrapTip.cs">
       <Link>WrapTip.cs</Link>
     </Compile>
+    <Compile Include="..\..\ReadinessPlugin\SettingsHistory.cs">
+      <Link>SettingsHistory.cs</Link>
+    </Compile>
     <Compile Include="..\..\ProjectsPlugin\XlsxWriter.cs">
       <Link>XlsxWriter.cs</Link>
     </Compile>

@@ -37,6 +37,8 @@ namespace PublicationReadiness
         /// text tokens (Project Settings' UsfmTextTokens); filled by step 4.</summary>
         public Dictionary<string, Place> CharsFirst;
         public List<List<TextTok>> TokenBooks;
+        /// <summary>The basic checks' settings and when each last changed (1.26; filled by step 3).</summary>
+        public Dictionary<string, SeenSetting> SeenSettings;
 
         public string Setting(string name)
         {
@@ -130,6 +132,7 @@ namespace PublicationReadiness
                 report.Timings[kv.Key] = w.Elapsed;
                 report.Sections.Add(section);
             }
+            report.SeenSettings = d.SeenSettings;
             foreach (Section sec in report.Sections)
                 foreach (Finding f in sec.Findings)
                 {

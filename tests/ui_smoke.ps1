@@ -30,6 +30,14 @@ public static class PrWin {
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+  public static void DoubleClickAt(IntPtr h, double fx, double fy) {
+    RECT r; GetClientRect(h, out r);
+    int x = (int)((r.Right - r.Left) * fx), y = (int)((r.Bottom - r.Top) * fy);
+    IntPtr lp = (IntPtr)((y << 16) | (x & 0xFFFF));
+    PostMessage(h, 0x0201, (IntPtr)1, lp); PostMessage(h, 0x0202, IntPtr.Zero, lp);
+    PostMessage(h, 0x0203, (IntPtr)1, lp); PostMessage(h, 0x0202, IntPtr.Zero, lp);
+  }
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, StringBuilder l);
@@ -242,9 +250,39 @@ $rows = $grid.FindAll([Windows.Automation.TreeScope]::Children, (New-Object Wind
 Check ($rows.Count -gt 0) "places listed ($($rows.Count) rows)"
 [PrWin]::Shot($hwnd, (Join-Path $Out "02_places_$Lang.png"))
 $gh = [IntPtr]$grid.Current.NativeWindowHandle
+# 1.24: under a basic check, Enter or a double-click on a book runs that check on it; Go to still goes there.
+Check ($text -match '(run this check on it|ejecutar esta verificaci.n en .l|lancer cette v.rification sur ce livre)') 'advice says a double-click on a book runs the check'
 [void][PrWin]::PostMessage($gh, 0x0100, [IntPtr]0x0D, [IntPtr]0)   # WM_KEYDOWN Enter
 Start-Sleep -Milliseconds 800
-Check ((Test-Path $goto) -and ((Get-Content $goto | Select-Object -First 1) -match '^[0-9A-Z]{3} \d+:\d+$')) 'go-to logged a reference'
+$last = if (Test-Path $openLog) { Get-Content $openLog | Select-Object -Last 1 } else { '' }
+Check ($last -match '^check:ChapterVerse [0-9A-Z]{3} 0$') "Enter on a book runs the Chapter/Verse check on it ($last)"
+Check (-not (Test-Path $goto)) 'Enter on a basic check book does not go to it'
+$wr = New-Object PrWin+RECT; $gr0 = New-Object PrWin+RECT
+[void][PrWin]::GetWindowRect($hwnd, [ref]$wr); [void][PrWin]::GetWindowRect($gh, [ref]$gr0)
+Check ($gr0.Right -le $wr.Right -and $gr0.Right - $gr0.Left -gt 100) "1.25: the long status wraps; the places list stays inside the window ($($gr0.Right) <= $($wr.Right))"
+Check ((StatusText) -match '(is running on|se est. ejecutando en|est en cours sur) [0-9A-Z]{3} ') "1.25: the status line says the check is running in Paratext ($(StatusText))"
+$dataRows = @($rows | Where-Object { $_.Current.Name -match '\d' -and $_.Current.Name -notmatch 'Top Row' })
+if ($dataRows.Count -gt 1) {
+    $gr = $grid.Current.BoundingRectangle; $rr = $dataRows[1].Current.BoundingRectangle
+    $fy = (($rr.Top + $rr.Bottom) / 2 - $gr.Top) / $gr.Height
+    $before = @(Get-Content $openLog).Count
+    # A posted double-click is sometimes taken as one click (timing); Enter, the same code path, is tested above.
+    for ($try = 0; $try -lt 3 -and @(Get-Content $openLog).Count -eq $before; $try++) {
+        [PrWin]::DoubleClickAt($gh, 0.08, $fy)   # Reference column: short text, no cut-off tooltip
+        Start-Sleep -Milliseconds 900
+    }
+    $all = @(Get-Content $openLog)
+    $got = if ($all.Count -gt $before) { $all[-1] } else { '(nothing)' }
+    $b1 = ''
+    $openBtn = [PrWin]::Children($hwnd, 'BUTTON') | Where-Object { [PrWin]::Text($_) -match '^(Open in Paratext|Abrir en Paratext|Ouvrir dans Paratext)' } | Select-Object -First 1
+    if ($openBtn) { $b1 = [regex]::Match([PrWin]::Text($openBtn), '\(([0-9A-Z]{3})\)').Groups[1].Value }
+    Check ($got -eq "check:ChapterVerse $b1 0") "double-click on the second book runs the check on it ($got, selected $b1)"
+    Check (-not (Test-Path $goto)) 'the double-click did not go to the book'
+}
+$goText = @{ en = 'Go to'; es = 'Ir a'; fr = 'Aller ' + [char]0xE0 }[$Lang]
+[void][PrWin]::PostMessage((ButtonText $goText), 0x00F5, [IntPtr]0, [IntPtr]0)   # BM_CLICK
+Start-Sleep -Milliseconds 800
+Check ((Test-Path $goto) -and ((Get-Content $goto | Select-Object -First 1) -match '^[0-9A-Z]{3} \d+:\d+$')) 'Go to logged a reference'
 
 # Open in Paratext (1.5): Chapter/Verse runs that check on the selected place's book.
 $openRe = '^(Open in Paratext|Abrir en Paratext|Ouvrir dans Paratext)'

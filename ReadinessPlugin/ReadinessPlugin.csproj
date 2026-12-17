@@ -83,6 +83,7 @@
     <Compile Include="RunChoice.cs" />
     <Compile Include="ParatextTerms.cs" />
     <Compile Include="WrapTip.cs" />
+    <Compile Include="SettingsHistory.cs" />
     <Compile Include="ParatextSource.cs" />
     <Compile Include="ParatextOpen.cs" />
     <Compile Include="ParatextProgress.cs" />

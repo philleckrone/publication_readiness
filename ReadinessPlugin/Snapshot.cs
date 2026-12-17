@@ -102,6 +102,7 @@ namespace PublicationReadiness
                     }
                     w.WriteEndElement();
                 }
+                SettingsHistory.WriteRecord(w, report.SeenSettings);   // 1.26: the tool's own record of the check settings
                 w.WriteEndElement();
             }
             foreach (string old in Directory.GetFiles(folder, "*.xml").OrderByDescending(f => f, StringComparer.Ordinal).Skip(MaxKept))

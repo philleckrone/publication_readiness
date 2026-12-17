@@ -126,6 +126,8 @@ namespace PublicationReadiness
         public readonly Dictionary<string, TimeSpan> Timings = new Dictionary<string, TimeSpan>();
         /// <summary>When the run it is compared with was made (null = none).</summary>
         public DateTime? PreviousWhen;
+        /// <summary>The basic checks' settings with the latest time each may have changed (1.26), saved with the history.</summary>
+        public Dictionary<string, SeenSetting> SeenSettings;
 
         public Section Find(string id)
         {

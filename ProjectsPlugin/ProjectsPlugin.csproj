@@ -132,6 +132,9 @@
     <Compile Include="..\ReadinessPlugin\WrapTip.cs">
       <Link>WrapTip.cs</Link>
     </Compile>
+    <Compile Include="..\ReadinessPlugin\SettingsHistory.cs">
+      <Link>SettingsHistory.cs</Link>
+    </Compile>
     <Compile Include="..\ReadinessPlugin\ParatextSource.cs">
       <Link>ParatextSource.cs</Link>
     </Compile>

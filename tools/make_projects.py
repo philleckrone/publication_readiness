@@ -10,7 +10,7 @@ BS = '\\'
 OWN = ["Model.cs", "IReadinessSource.cs", "BookFiles.cs", "BookText.cs", "Strings.cs", "Scanner.cs",
        "SectionsText.cs", "SectionsStatus.cs", "SectionsTools.cs", "Adapters.cs", "Snapshot.cs",
        "HtmlExport.cs", "ReadinessForm.cs", "BookChoice.cs", "BookChooserForm.cs",
-       "SectionsPhils.cs", "SectionsPlan.cs", "AdviceMarks.cs", "PcApp.cs", "TranslationPriorities.cs", "RunChoice.cs", "ParatextTerms.cs", "WrapTip.cs"]
+       "SectionsPhils.cs", "SectionsPlan.cs", "AdviceMarks.cs", "PcApp.cs", "TranslationPriorities.cs", "RunChoice.cs", "ParatextTerms.cs", "WrapTip.cs", "SettingsHistory.cs"]
 # Paratext access (needs PluginInterfaces): both plugins, not the test host.
 PARATEXT = ["ParatextSource.cs", "ParatextOpen.cs", "ParatextProgress.cs"]
 # The several-projects fork (folder ProjectsPlugin): its window, the spreadsheet.

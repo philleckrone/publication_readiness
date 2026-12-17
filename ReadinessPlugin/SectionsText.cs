@@ -163,6 +163,52 @@ namespace PublicationReadiness
             public int Errors, Denied;
         }
 
+        /// <summary>
+        /// The basic checks' settings and when each last changed (1.26): the Send/Receive history when it can be
+        /// read, else the tool's own record from the last scan (the user's choice "both"). Null without Settings.xml.
+        /// </summary>
+        private static Dictionary<string, SeenSetting> CheckSettingDates(ProjectData d, Dictionary<string, Dictionary<int, CheckRun>> runs,
+            Dictionary<int, string> hashes, out SettingsTimeline timeline, out string problem)
+        {
+            problem = null;
+            timeline = null;
+            if (!d.HasFile("Settings.xml")) return null;
+            string path = d.FilePath("Settings.xml");
+            Dictionary<string, string> current;
+            DateTime settingsTime;
+            try
+            {
+                current = SettingsHistory.ReadValues(File.ReadAllBytes(path));
+                settingsTime = File.GetLastWriteTime(path);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+            Dictionary<string, SeenSetting> seen = SettingsHistory.FromRecord(d.Dir, current, settingsTime);
+            // Only a run on an unchanged book can be made out of date by a setting, so the history is read back to the
+            // oldest of those (reading back to the oldest run of all took 10 s on PDT15).
+            DateTime since = DateTime.Now;
+            foreach (var kv in runs)
+                if (SettingsHistory.CheckSettings.ContainsKey(kv.Key))
+                    foreach (var br in kv.Value)
+                    {
+                        string h;
+                        CheckRun r = br.Value;
+                        if (r.Date == DateTime.MinValue || !hashes.TryGetValue(br.Key, out h) || !string.Equals(r.Md5, h, StringComparison.OrdinalIgnoreCase)) continue;
+                        if (r.Date.ToLocalTime() < since) since = r.Date.ToLocalTime();
+                    }
+            timeline = SettingsHistory.FromHistory(d.Dir, current, settingsTime, since, out problem);
+            if (timeline != null)
+                foreach (var kv in seen)
+                {
+                    kv.Value.Changed = timeline.LastChange(kv.Key);
+                    kv.Value.After = timeline.LastChangeAfter(kv.Key);
+                }
+            d.SeenSettings = seen;
+            return seen;
+        }
+
         private static int ChecksSection(ProjectData d, Strings s, Section sec)
         {
             var runs = new Dictionary<string, Dictionary<int, CheckRun>>(StringComparer.Ordinal);
@@ -218,6 +264,21 @@ namespace PublicationReadiness
             // Bible books only: teams often leave front/back matter and extras out of the checks.
             List<int> books = d.ScriptureBooks.ToList();
 
+            // 1.25: Chapter/Verse judges verses against the versification, so a run older than custom.vrs may be out
+            // of date even when the book has not changed (a user saw REV's old error gone when the check ran again).
+            DateTime? vrsTime = null;
+            if (d.HasFile("custom.vrs"))
+            {
+                try { vrsTime = File.GetLastWriteTime(d.FilePath("custom.vrs")); }
+                catch (Exception) { }
+            }
+
+            // 1.26: a check's result older than a change to its own settings may no longer hold (PDT15: MRK's 3
+            // Capitalization errors went once ValidUncapitalizedStyles gained "wj add").
+            string historyProblem;
+            SettingsTimeline timeline;
+            Dictionary<string, SeenSetting> seen = CheckSettingDates(d, runs, hashes, out timeline, out historyProblem);
+
             List<string> checks = CheckOrder.Where(c => runs.ContainsKey(c) || c == "ChapterVerse" || c == "Marker").ToList();
             checks.AddRange(runs.Keys.Where(k => !CheckOrder.Contains(k)).OrderBy(k => k));
             foreach (string check in checks)
@@ -232,23 +293,100 @@ namespace PublicationReadiness
                     continue;
                 }
                 var places = new List<Place>();
-                int clean = 0, errors = 0, stale = 0, never = 0;
+                int clean = 0, errors = 0, stale = 0, never = 0, vrsStale = 0, setStale = 0, maybeSet = 0;
+                string maybeName = null;
+                DateTime maybeFrom = DateTime.MinValue, maybeTo = DateTime.MinValue;
+                string setName = null;
+                DateTime setAt = DateTime.MinValue;
+                string[] keys = null;
+                if (seen != null && SettingsHistory.CheckSettings.TryGetValue(check, out keys))
+                    foreach (string k in keys)
+                    {
+                        SeenSetting ss;
+                        if (seen.TryGetValue(k, out ss) && ss.Changed.HasValue && ss.Changed.Value > setAt) { setAt = ss.Changed.Value; setName = k; }
+                    }
                 foreach (int b in books)
                 {
                     CheckRun run;
                     if (!byBook.TryGetValue(b, out run)) { never++; places.Add(new Place(b, 0, 0, s["Chk_Never"])); continue; }
                     if (!string.Equals(run.Md5, hashes[b], StringComparison.OrdinalIgnoreCase)) { stale++; places.Add(new Place(b, 0, 0, s.F("Chk_Stale", run.Date))); continue; }
-                    if (run.Errors - run.Denied > 0) { errors++; places.Add(new Place(b, 0, 0, s.F("Chk_Errors", run.Errors - run.Denied))); continue; }
+                    if (check == "ChapterVerse" && vrsTime.HasValue && run.Date != DateTime.MinValue && run.Date.ToLocalTime() < vrsTime.Value)
+                    {
+                        stale++; vrsStale++;
+                        int left = run.Errors - run.Denied;
+                        places.Add(new Place(b, 0, 0, left > 0 ? s.F("Chk_StaleVrsErrors", run.Date, left) : s.F("Chk_StaleVrs", run.Date)));
+                        continue;
+                    }
+                    string runSet = null, runMaybe = null;
+                    DateTime runSetAt = DateTime.MinValue, runFrom = DateTime.MinValue, runTo = DateTime.MinValue;
+                    if (run.Date != DateTime.MinValue && keys != null && seen != null)
+                    {
+                        DateTime when = run.Date.ToLocalTime();
+                        if (timeline != null)
+                        {
+                            // History: a value in effect when the check ran that differs from today's.
+                            foreach (string k in keys)
+                            {
+                                DateTime from, to;
+                                Change ch = timeline.Compare(k, when, out from, out to);
+                                if (ch == Change.Surely)
+                                {
+                                    DateTime? at = timeline.LastChange(k);
+                                    if (runSet == null || (at.HasValue && at.Value > runSetAt)) { runSet = k; runSetAt = at ?? when; }
+                                }
+                                else if (ch == Change.Maybe && runMaybe == null) { runMaybe = k; runFrom = from; runTo = to; }
+                            }
+                        }
+                        else
+                        {
+                            // The tool's own record: the change was made between two scans; a run before the first of
+                            // them surely predates it (a run in between gets the benefit of the doubt, as above).
+                            foreach (string k in keys)
+                            {
+                                SeenSetting ss;
+                                if (!seen.TryGetValue(k, out ss) || !ss.Changed.HasValue) continue;
+                                DateTime surelyAfter = ss.After ?? ss.Changed.Value;
+                                if (when < surelyAfter && (runSet == null || ss.Changed.Value > runSetAt)) { runSet = k; runSetAt = ss.Changed.Value; }
+                                else if (when >= surelyAfter && when < ss.Changed.Value && runMaybe == null) { runMaybe = k; runFrom = surelyAfter; runTo = ss.Changed.Value; }
+                            }
+                        }
+                    }
+                    if (runSet != null)
+                    {
+                        if (setStale == 0 || runSetAt > setAt) { setName = runSet; setAt = runSetAt; }
+                        stale++; setStale++;
+                        int left = run.Errors - run.Denied;
+                        places.Add(new Place(b, 0, 0, left > 0 ? s.F("Chk_StaleSetErrors", run.Date, left, runSet) : s.F("Chk_StaleSet", run.Date, runSet)));
+                        continue;
+                    }
+                    if (run.Errors - run.Denied > 0)
+                    {
+                        errors++;
+                        if (runMaybe != null)
+                        {
+                            // The setting changed around the time of the run: the errors may be out of date (PDT15 MRK).
+                            maybeSet++;
+                            if (maybeName == null) { maybeName = runMaybe; maybeFrom = runFrom; maybeTo = runTo; }
+                            places.Add(new Place(b, 0, 0, s.F("Chk_ErrorsMaybeSet", run.Errors - run.Denied, runMaybe, runFrom, runTo)));
+                        }
+                        else places.Add(new Place(b, 0, 0, s.F("Chk_Errors", run.Errors - run.Denied)));
+                        continue;
+                    }
                     clean++;
                 }
                 Level level = errors + stale + never == 0 ? Level.Ok : essential || errors > 0 ? Level.Problem : Level.Warn;
                 Finding line = AddPlaces(sec.Add("check-" + check, level, s.F("Chk_Line", name, clean, errors, stale, never), errors + stale + never), places);
                 var todo = new List<string>();
-                if (stale > 0) todo.Add(s.F("Act_Stale", stale));
+                if (stale - vrsStale - setStale > 0) todo.Add(s.F("Act_Stale", stale - vrsStale - setStale));
+                if (setStale > 0) todo.Add(s.F("Act_StaleSet", setStale, setName, setAt));
+                if (maybeSet > 0) todo.Add(s.F("Act_MaybeSet", maybeSet, maybeName, maybeFrom, maybeTo));
+                if (vrsStale > 0) todo.Add(s.F("Act_StaleVrs", vrsStale));
                 if (never > 0) todo.Add(s.F("Act_Never", never));
                 if (errors > 0) todo.Add(s.F("Act_Errors", errors));
                 line.Action = string.Join(" ", todo.ToArray());
             }
+
+            if (historyProblem != null && seen != null) sec.Add("settingsnohistory", Level.Info, s["Chk_SetNoHistory"]);   // 1.26
 
             if (d.HasFile("ErrorDenials.xml"))
             {
